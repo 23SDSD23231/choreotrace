@@ -79,6 +79,10 @@
     .scenes button:hover { background: var(--panel); } .scenes b { color: var(--accent); }
     kbd { font: inherit; font-weight: 600; border: 1px solid var(--line); border-radius: 6px; padding: 1px 9px; background: var(--panel); }
 
+    /* Open / Paid 두 칸 */
+    .uses { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .uses button { display: flex; flex-direction: column; font: inherit; color: inherit; text-align: left; background: #fff; border: 2px solid #D3D9E5; border-radius: 10px; padding: 14px 16px; cursor: pointer; }
+    .uses button b, .uses button span { display: block; } .uses button[aria-pressed="true"] { border-color: #3457F0; background: #EDF1FE; }
+
     /* 홈페이지에 끼워 넣을 때: 화면 높이를 내용에 맞추고 글자를 본문 크기로 */
     .visitor { min-height: 0; font-size: 17px; overflow: hidden; } .visitor main { display: block; padding: 32px 0 36px; } .visitor footer, .visitor .logo { display: none; }
     .visitor header .wrap { min-height: 58px; } .visitor .two { gap: 40px; } .visitor h1 { font-size: clamp(1.8rem, 3.6vw, 2.6rem); }
@@ -108,7 +112,7 @@ const MOTION = [[25,-102,-43,-98,77,-100,-96,-93,66,-54,-85,-46,18,-2,-18,2,78,5
 
 /* ───── 2) 상태 ───── */
 const FRESH = { posted: false, followed: false, comments: [], classOpen: false, booked: false, included: false, training: false,
-                request: "none", fee: 100, draftsShared: false, disputed: false, role: "creator" };
+                request: "none", fee: 100, use: "paid", draftsShared: false, disputed: false, role: "creator" };
 const S = { ...FRESH, route: "setup", scene: -1, name: "", title: "Orbit", clips: {} };   // clips: {1: 영상 주소, 3: 영상 주소}
 try { S.name = localStorage.getItem("studio-name") || ""; S.title = localStorage.getItem("studio-title") || "Orbit"; } catch { /* 저장이 막힌 브라우저에서는 매번 새로 적는다 */ }
 
@@ -169,10 +173,10 @@ const SCREENS = {
         <label class="field">Choreography by<input type="text" value="${esc(S.name || "[Name]")}" readonly></label>
         <p class="muted">Your first routine, ${dance()}, stays in your studio.</p></div></div>`
     : `<div class="two">${clip(1)}<div class="stack"><h1>Post your first routine</h1>
-        ${facts([["Title", dance()], ["Choreography", who()], ["Who can watch", "Anyone with the link"]])}${button("post", "Post to my studio")}</div></div>`,
+        ${facts([["Title", dance()], ["Choreography", who()], ["Who can watch", "Anyone with the link"]])}${useChoice()}${button("post", "Post to my studio")}</div></div>`,
 
   studio: () => `<div class="two">${clip(1)}<div class="stack"><h1>${who()}’s Studio</h1>
-      <div><h2>${dance()}</h2><p class="muted">Original routine. Choreography by ${who()}.</p></div>
+      <div><h2>${dance()}</h2><p class="muted">Original routine. Choreography by ${who()}.</p><p class="muted"><b>${USES[S.use][0]}.</b> ${USES[S.use][1]}</p></div>
       <p class="muted">${S.followed ? "1 follower" : "No followers yet"}</p>
       <div class="row">${S.role === "creator"
         ? (S.scene === SCENES.length - 1 ? button("new", "+ New routine") + button("share", "Share studio", "ghost") : button("share", "Share studio"))
@@ -205,6 +209,10 @@ const SCREENS = {
       <p class="muted">This check looks at the video. It does not say who created the dance.</p></div></div>`,
 };
 
+/* 다른 사람이 이 춤을 쓰는 조건: Open 은 이름만 밝히면 누구나, Paid 는 이용권을 먼저 산다. 어느 쪽이든 춤은 창작자의 것이다 */
+const USES = { open: ["Open", "Anyone can use it, with credit."], paid: ["Paid", "A license comes first."] };
+const useChoice = () => `<div class="stack" role="group" aria-label="Who can use this dance"><b>Who can use this dance?</b><div class="uses">${Object.entries(USES).map(([key, [title, text]]) =>
+    `<button aria-pressed="${S.use === key}" data-do="use-${key}"><b>${title}</b><span class="muted">${text}</span></button>`).join("")}</div></div>`;
 const followButton = () => S.followed ? button("follow", "Following", "done") : button("follow", "Follow");
 function talk() {
   const lines = S.comments.map((c) => `<li class="${c.by}"><b>${c.by === "fan" ? "Fan" : who()}</b>${esc(c.text)}</li>`).join("");
@@ -241,6 +249,7 @@ const ACTIONS = {
   post: () => { S.posted = true; S.route = "studio"; toast("Posted to your studio"); },
   share: () => toast("Studio link copied (example)"),
   follow: () => { S.followed = !S.followed; },
+  "use-open": () => { S.use = "open"; }, "use-paid": () => { S.use = "paid"; },
   class: () => { S.classOpen = true; }, book: () => { S.booked = true; },
   include: () => { S.included = !S.included; }, training: () => { S.training = !S.training; },
   drafts: () => { S.draftsShared = true; }, dispute: () => { S.disputed = true; },
