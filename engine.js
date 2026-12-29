@@ -95,3 +95,11 @@ const ENGINE = (() => {
   }
   return { addFile };
 })();
+
+// 첫 방문은 엔진이 켜지기까지 몇 초에서 30초쯤 걸린다. 그동안 첫 화면의 무용수가 바로 춤추게 한다 (index.html 의 playSequence)
+window.addEventListener("load", async () => {
+  const { a, b } = await fetch("hero.json").then((r) => r.json());
+  if (heroStage) return;                 // 엔진이 먼저 켜졌으면 그대로 둔다
+  const how = howToShow(a, 0, a.length, b, 0, b.length);
+  playSequence({ frames: a, start: 0, len: a.length, turn: how.turnA }, { frames: b, start: 0, len: b.length, turn: how.turnB, mirror: how.flip });
+});

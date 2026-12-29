@@ -5,25 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ChoreoTrace</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
   <style>
-    /* ───── 색 (강의 자료와 같은 팔레트) ───── */
+    /* ───── 모양의 원칙: 연속 동작 ─────
+       흰 바탕에 넉넉한 여백. 색은 뜻이 있을 때만 쓰고 어느 화면에서나 같다:
+         파랑 = 영상 A, 닮은 구간, 누를 수 있는 것     산호색 = 영상 B, 이번 쌍, 지금 고른 것
+       상자로 감싸지 않고 가는 선과 여백으로 나눈다. 글꼴은 Hanken Grotesk 하나. */
     :root {
-      --ink: #151B2E; --ink2: #1F2740; --paper: #F6F3EC; --paper2: #ECE7DB; --line: #D9D2C0;
-      --muted: #4A5166; --soft: #8F97AD; --accent: #C23D14; --accent-light: #FF8A5C; --accent-bg: #F3D9CD;
-      --geo: #2F5DA8; --tim: #B45309; --spa: #0F766E; --ok: #0F766E; --warn: #B45309; --err: #B3261E;
-      --mono: 'JetBrains Mono', Consolas, monospace; --display: 'Space Grotesk', 'Inter', sans-serif;
+      --ink: #1B2130; --paper: #FDFDFE; --paper2: #E9EDF5; --panel: #F3F6FC; --line: #DDE2EC;
+      --muted: #566074; --soft: #A3ACBD; --accent: #3457F0; --accent-bg: #EDF1FE; --b: #C8482B;
+      --geo: #3457F0; --tim: #B45309; --spa: #0F766E; --ok: #0F766E; --warn: #B45309; --err: #B3261E;
+      --mono: 'Hanken Grotesk', system-ui, sans-serif; --display: 'Hanken Grotesk', system-ui, sans-serif;
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
-    body { margin: 0; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    body { margin: 0; font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums;
            color: var(--ink); background: var(--paper); line-height: 1.55; }
     a { color: var(--accent); }
-    h1, h2, h3 { line-height: 1.2; margin: 0; font-family: var(--display); }
-    h2 { font-size: 1.75rem; font-weight: 700; letter-spacing: -.3px; }
-    h3 { font-size: 1.12rem; font-weight: 700; }
+    h1, h2, h3 { line-height: 1.15; margin: 0; font-family: var(--display); }
+    h2 { font-size: clamp(1.7rem, 3.2vw, 2.35rem); font-weight: 500; letter-spacing: -.025em; text-wrap: balance; }
+    h3 { font-size: 1.15rem; font-weight: 600; letter-spacing: -.01em; }
     p { margin: 0; }
-    code { font-family: var(--mono); font-size: .86em; background: var(--paper2); padding: .1em .35em; border-radius: 4px; }
+    code { font-family: Consolas, monospace; font-size: .9em; }
     .wrap { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
     .mono { font-family: var(--mono); }
     .muted { color: var(--muted); }
@@ -31,38 +34,35 @@
     [hidden] { display: none !important; }
 
     /* ───── 머리 · 탭 ───── */
-    header { background: var(--ink); color: var(--paper); position: sticky; top: 0; z-index: 10; }
+    header { background: var(--paper); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; }
     header .wrap { display: flex; align-items: center; gap: 24px; height: 60px; }
-    .logo { font-family: var(--display); font-weight: 700; font-size: 1.3rem; letter-spacing: -.5px; color: var(--paper); text-decoration: none; display: flex; align-items: center; gap: 10px; }
-    .logo-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent-light); box-shadow: 0 0 0 4px rgba(255,138,92,.25); }
-    nav { display: flex; gap: 4px; overflow-x: auto; }
-    nav a { color: #B9C0D4; text-decoration: none; padding: 8px 14px; border-radius: 8px; font-weight: 500; white-space: nowrap; }
-    nav a:hover { color: var(--paper); background: var(--ink2); }
-    nav a.active { color: var(--ink); background: var(--accent-light); font-weight: 700; }
-    .model-chip { margin-left: auto; font-size: .8rem; color: #B9C0D4; white-space: nowrap; }
-    .model-chip b { color: var(--paper); font-family: var(--mono); font-weight: 500; }
+    .logo { font-family: var(--display); font-weight: 600; font-size: 1.3rem; letter-spacing: -.02em; color: var(--ink); text-decoration: none; }
+    nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+    nav a { color: var(--muted); text-decoration: none; padding: 6px 12px; border-radius: 8px; font-weight: 500; white-space: nowrap; }
+    nav a:hover { color: var(--ink); background: var(--panel); }
+    nav a.active { color: var(--accent); background: var(--accent-bg); font-weight: 600; }
+    .model-chip { margin-left: auto; font-size: .8rem; color: #566074; white-space: nowrap; }
+    .model-chip b { color: var(--ink); font-family: var(--mono); font-weight: 500; }
     @media (max-width: 760px) {
       .model-chip { display: none; }
       /* 휴대폰: 로고 아래 두 번째 줄에 다섯 탭을 꽉 채워 놓는다 (한 줄에 다 들어가지 않아 잘리던 문제) */
       header .wrap { flex-wrap: wrap; height: auto; row-gap: 4px; padding-top: 8px; padding-bottom: 8px; }
       .logo { font-size: 1.05rem; }
       nav { width: 100%; justify-content: space-between; gap: 0; }
-      nav a { padding: 6px 6px; font-size: .77rem; }
+      nav a { padding: 6px 10px; font-size: .9rem; }
     }
 
     main.wrap { padding-top: 32px; padding-bottom: 64px; }   /* .wrap 의 padding 이 main 보다 우선해 위아래 여백이 0 이 되던 것 */
     footer { border-top: 1px solid var(--line); padding: 20px 0 40px; color: var(--muted); font-size: .85rem; }
 
     /* ───── 공통 부품 ───── */
-    .card { background: #FBF9F4; border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; }
-    .card + .card { margin-top: 16px; }
+    .card { border-top: 1px solid var(--line); padding: 22px 0 0; }
+    .card + .card { margin-top: 40px; }
     .grid > .card, .glance-stats > .card, .slots > .card, .glance > .card { margin-top: 0; }   /* 격자 안에서는 gap 이 간격을 맡는다. 이 줄이 없으면 둘째 카드부터 16px 내려앉는다 */
-    .card-dark { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-    .section-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin: 36px 0 14px; flex-wrap: wrap; }
+    .section-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin: 80px 0 22px; flex-wrap: wrap; }
     .section-head:first-child { margin-top: 0; }
-    .eyebrow { font-size: .76rem; font-weight: 700; letter-spacing: 1.5px; color: var(--accent); text-transform: uppercase; }
     .lead { color: var(--muted); margin-top: 6px; max-width: 780px; }
-    .grid { display: grid; gap: 16px; }
+    .grid { display: grid; gap: 40px; }
     .grid > * { min-width: 0; }   /* 격자 칸 기본값(min-width:auto)은 넓은 표만큼 늘어나 페이지가 옆으로 밀린다. 표는 .scroll 안에서 스크롤 */
     .g2 { grid-template-columns: repeat(2, 1fr); } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); }
     @media (max-width: 900px) { .g3, .g4 { grid-template-columns: repeat(2, 1fr); } }
@@ -71,24 +71,24 @@
     .controls { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: end; }
     label.field { display: flex; flex-direction: column; gap: 4px; font-size: .82rem; color: var(--muted); font-weight: 500; }
     select, input[type=number], input[type=text] {
-      font: inherit; font-size: .95rem; color: var(--ink); background: #fff; border: 1px solid #C9C1AD; border-radius: 8px; padding: 8px 10px; min-width: 120px; }
+      font: inherit; font-size: .95rem; color: var(--ink); background: #fff; border: 1px solid #9099AB; border-radius: 8px; padding: 8px 10px; min-width: 120px; }
     select.wide { min-width: 300px; max-width: 100%; }
     @media (max-width: 620px) { select.wide { min-width: 0; width: 100%; } label.field { width: 100%; } }
     label.check { display: flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--ink); padding-bottom: 8px; }
-    .btn { font: inherit; font-weight: 700; padding: 10px 18px; border-radius: 10px; border: 0; cursor: pointer;
+    .btn { font: inherit; font-weight: 600; padding: 11px 20px; border-radius: 8px; border: 1px solid var(--accent); cursor: pointer;
            background: var(--accent); color: #fff; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
-    .btn:hover { filter: brightness(1.08); }
-    .btn:disabled { background: #B8B2A3; cursor: default; filter: none; }
-    .btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); }
-    .btn.light { background: var(--accent-light); color: var(--ink); }
-    .btn.small { padding: 6px 12px; font-size: .85rem; border-radius: 8px; }
+    .btn:hover { background: #2443CC; border-color: #2443CC; color: #fff; }
+    .btn:disabled { background: #B4BBC9; border-color: #B4BBC9; color: #fff; cursor: default; }
+    .btn.ghost { background: transparent; color: var(--accent); border-color: #C5CFF6; }
+    .btn.ghost:hover { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+    .btn.small { padding: 6px 12px; font-size: .88rem; }
     .btn.icon { padding: 8px 12px; }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .chip { font: inherit; font-size: .85rem; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+    .chip { font: inherit; font-size: .9rem; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
     .chip:hover { border-color: var(--accent); color: var(--accent); }
-    .badge { display: inline-block; font-size: .75rem; font-weight: 700; border-radius: 999px; padding: 2px 10px; background: var(--paper2); color: var(--muted); white-space: nowrap; }
-    .badge.songA_original, .badge.songB_original { background: var(--accent-bg); color: #8A2A0C; }
-    .badge.songA_other, .badge.songB_other { background: #E3ECF8; color: #1F4683; }
+    .badge { display: inline-block; font-size: .75rem; font-weight: 700; border-radius: 8px; padding: 2px 10px; background: var(--paper2); color: var(--muted); white-space: nowrap; }
+    .badge.songA_original, .badge.songB_original { background: var(--accent-bg); color: #9A3219; }
+    .badge.songA_other, .badge.songB_other { background: #EDF1FE; color: #2740B8; }
     .badge.uploads { background: #DDF0EC; color: #0B5A53; }
     .badge.links { background: #FDE2E2; color: #8A1C1C; }
     input.time { width: 76px; text-align: center; }
@@ -96,7 +96,7 @@
     .range-row .pair { display: flex; gap: 6px; align-items: center; }
     .src-pick { display: flex; gap: 14px; margin-bottom: 8px; flex-wrap: wrap; }
     .src-pick label.check { padding: 0; }
-    input[type=url] { font: inherit; font-size: .95rem; color: var(--ink); background: #fff; border: 1px solid #C9C1AD; border-radius: 8px; padding: 8px 10px; width: 100%; }
+    input[type=url] { font: inherit; font-size: .95rem; color: var(--ink); background: #fff; border: 1px solid #9099AB; border-radius: 8px; padding: 8px 10px; width: 100%; }
     .badge.same { background: var(--ink); color: var(--paper); }
     .status { min-height: 1.4em; font-size: .9rem; color: var(--muted); margin-top: 12px; }
     .status.error { color: var(--err); }
@@ -104,77 +104,76 @@
                            border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .note { font-size: .85rem; color: var(--muted); margin-top: 12px; }
-    .callout { border-left: 4px solid var(--accent); background: var(--accent-bg); padding: 12px 16px; border-radius: 0 10px 10px 0; font-size: .92rem; }
-    .callout.info { border-color: var(--spa); background: #DDF0EC; }
+    .callout { background: var(--panel); padding: 14px 18px; border-radius: 10px; font-size: .92rem; }
     table.t { border-collapse: collapse; width: 100%; font-size: .9rem; }
-    table.t th { text-align: left; font-weight: 700; padding: 8px 10px; background: var(--paper2); border-bottom: 1px solid var(--line); white-space: nowrap; }
-    table.t td { padding: 7px 10px; border-bottom: 1px solid #E7E1D2; }
+    table.t th { text-align: left; font-weight: 600; color: var(--muted); padding: 8px 10px; background: var(--paper); border-bottom: 1px solid var(--soft); white-space: nowrap; }
+    table.t td { padding: 7px 10px; border-bottom: 1px solid #E3E7EF; }
     table.t td.num, table.t th.num { text-align: right; font-family: var(--mono); font-size: .85rem; }
     table.t tbody tr.clickable { cursor: pointer; }
-    table.t tbody tr.clickable:hover td { background: #F1ECE0; }
+    table.t tbody tr.clickable:hover td { background: #F3F6FC; }
     table.t tbody tr.selected td { outline: 2px solid var(--geo); outline-offset: -2px; }
     .scroll { overflow-x: auto; }
-    .table-box { max-height: 460px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+    .table-box { max-height: 460px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
     .table-box table.t th { position: sticky; top: 0; z-index: 1; }
 
     /* ───── 소개 ───── */
-    .hero { background: var(--ink); color: var(--paper); border-radius: 24px; padding: 48px; display: grid; grid-template-columns: 1.35fr 1fr; gap: 32px; align-items: center; overflow: hidden; }
-    .hero h1 { font-size: clamp(2.1rem, 4.6vw, 3.6rem); font-weight: 700; letter-spacing: -1.2px; }
-    .hero h1 em { font-style: normal; color: var(--accent-light); }
-    .hero p.sub { color: #B9C0D4; font-size: 1.12rem; margin: 18px 0 28px; max-width: 560px; }
+    .hero h1 { font-size: clamp(2.3rem, 5.4vw, 4.2rem); font-weight: 400; line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
+    .hero-text { display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px 40px; align-items: end; margin: 28px 0 0; }
+    .hero-text .sub { font-size: 1.1rem; color: var(--muted); margin-bottom: 18px; }
     .hero .actions { display: flex; flex-wrap: wrap; gap: 12px; }
-    .hero canvas { width: 100%; height: 360px; display: block; }
-    .hero-cap { font-size: .8rem; color: var(--soft); text-align: center; margin-top: 4px; }
-    @media (max-width: 860px) { .hero { grid-template-columns: 1fr; padding: 32px 24px; } .hero canvas { height: 260px; } }
-    .stat { padding: 20px 22px; }
+    .hero-foot { display: flex; justify-content: space-between; align-items: start; gap: 16px 40px; flex-wrap: wrap; }
+    @media (max-width: 860px) { .hero-text { grid-template-columns: 1fr; } }
+    .stat { padding: 18px 0 20px; border-top: 1px solid var(--line); display: grid; grid-template-columns: 8rem 1fr; gap: 0 18px; }
     .stat-num { font-family: var(--mono); font-size: 2rem; font-weight: 700; color: var(--accent); line-height: 1.1; }
-    .stat-label { font-weight: 700; margin-top: 4px; }
-    .stat-note { font-size: .82rem; color: var(--muted); margin-top: 2px; }
-    .step-n { font-family: var(--mono); color: var(--accent); font-weight: 700; }
+    .stat-label { font-weight: 600; }
+    .stat-note { font-size: .88rem; color: var(--muted); grid-column: 2; margin-top: 4px; }
+    .steps { list-style: none; margin: 0; padding: 0; }
+    .steps li { display: grid; grid-template-columns: 1fr 2.4fr; gap: 4px 40px; border-top: 1px solid var(--line); padding: 18px 0 20px; }
+    .steps p { max-width: 62ch; }
+    @media (max-width: 620px) { .steps li { grid-template-columns: 1fr; } }
     .feature-card h3 { margin: 4px 0 8px; }
-    .feature-card .formula { font-family: var(--mono); font-size: .82rem; background: var(--paper2); border-radius: 8px; padding: 8px 10px; margin-top: 10px; }
+    .feature-card .formula { font-size: .92rem; font-weight: 600; margin-top: 10px; }
     .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
 
     /* ───── 비교 결과 ───── */
-    .card-dark .muted { color: #B9C0D4; }
     .kv { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: .92rem; }
     .kv:last-child { border-bottom: 0; }
     .kv b { font-family: var(--mono); text-align: right; }
     .fbar { display: grid; grid-template-columns: 82px 1fr 52px; gap: 10px; align-items: center; margin: 8px 0; font-size: .9rem; }
-    .fbar-track { height: 12px; background: var(--paper2); border-radius: 6px; overflow: hidden; }
-    .fbar-fill { height: 100%; border-radius: 6px; }
+    .fbar-track { height: 12px; background: var(--paper2); }
+    .fbar-fill { height: 100%; }
     .fbar b { font-family: var(--mono); text-align: right; }
     .viz { position: relative; }
     .viz canvas { display: block; width: 100%; }
     .tooltip { position: absolute; pointer-events: none; background: var(--ink); color: var(--paper); font-size: .8rem; padding: 6px 10px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -120%); z-index: 2; }
     .legend { display: flex; align-items: center; gap: 10px; font-size: .8rem; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
-    .legend-bar { width: 160px; height: 10px; border-radius: 5px; }
+    .legend-bar { width: 160px; height: 10px; border-radius: 8px; }
     .player { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }      /* A 와 B 는 휴대폰에서도 나란히 (위아래로 쌓이면 한눈에 못 본다) */
-    .stage { background: var(--ink); border-radius: 14px; padding: 12px 14px 10px; color: var(--paper); }
+    .stage { background: var(--panel); border-radius: 12px; padding: 12px 14px 10px; }
     .stage canvas { width: 100%; height: 300px; display: block; }
-    .stage-title { display: flex; justify-content: space-between; font-size: .85rem; color: #B9C0D4; }
-    .stage-title b { color: var(--paper); font-family: var(--mono); font-weight: 500; }
+    .stage-title { display: flex; justify-content: space-between; font-size: .85rem; color: #566074; }
+    .stage-title b { color: var(--ink); font-family: var(--mono); font-weight: 500; }
     .player-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; }
     .player-bar input[type=range] { flex: 1; min-width: 160px; accent-color: var(--accent); }
     .score-cell { font-family: var(--mono); font-size: .85rem; text-align: right; }
     table.t tbody tr.inrun td:first-child { box-shadow: inset 4px 0 0 var(--geo); }
 
     /* ───── 찾기 ───── */
-    .result { display: grid; grid-template-columns: 44px 1.4fr 2fr auto; gap: 16px; align-items: center; padding: 14px 16px; border-bottom: 1px solid #E7E1D2; }
+    .result { display: grid; grid-template-columns: 44px 1.4fr 2fr auto; gap: 16px; align-items: center; padding: 14px 16px; border-bottom: 1px solid #E3E7EF; }
     .result:last-child { border-bottom: 0; }
     .result .rank { font-family: var(--mono); font-weight: 700; font-size: 1.1rem; color: var(--soft); text-align: center; }
     .result.top .rank { color: var(--accent); }
     .result .who { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
     .result .who .id { font-size: .9rem; font-weight: 500; line-height: 1.35; }
-    .sbar { position: relative; height: 14px; background: var(--paper2); border-radius: 7px; }
-    .sbar-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; background: var(--accent); }
+    .sbar { position: relative; height: 14px; background: var(--paper2); border-radius: 8px; }
+    .sbar-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; background: var(--accent); }
     .sbar-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); opacity: .55; }
     .sbar-meta { display: flex; justify-content: space-between; font-size: .78rem; color: var(--muted); margin-top: 4px; gap: 8px; }
     @media (max-width: 760px) { .result { grid-template-columns: 32px 1fr; } .result .sbar-wrap, .result .act { grid-column: 2; } }
 
     /* ───── 올리기 ───── */
-    .drop { border: 2px dashed #C9C1AD; border-radius: 16px; padding: 36px 20px; text-align: center; background: #fff; cursor: pointer; transition: border-color .2s, background .2s; }
-    .drop.over { border-color: var(--accent); background: #FFF6F1; }
+    .drop { border: 2px dashed #9099AB; border-radius: 8px; padding: 36px 20px; text-align: center; background: #fff; cursor: pointer; transition: border-color .2s, background .2s; }
+    .drop.over { border-color: var(--accent); background: #fff; }
     .drop b { font-size: 1.1rem; }
     .progress { height: 8px; background: var(--paper2); border-radius: 4px; overflow: hidden; margin-top: 12px; }
     .progress > div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
@@ -184,39 +183,37 @@
     .research-top { grid-template-columns: 5fr 7fr; }
     @media (max-width: 1000px) { .research-top { grid-template-columns: 1fr; } }
     .chart-box { position: relative; height: 260px; }
-    .bar { height: 10px; background: var(--paper2); border-radius: 5px; overflow: hidden; margin: 12px 0 6px; }
+    .bar { height: 10px; background: var(--paper2); border-radius: 8px; overflow: hidden; margin: 12px 0 6px; }
     .bar > div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
 
     /* ───── 2026-12-25 개편: 답 먼저 (결과 문장 → 나란히 보기 → 어디 → 얼마나 드문가 → 접어 둔 자세한 것) ───── */
     .stat-num, .sbar-meta b, .mono { font-variant-numeric: tabular-nums; }
-    .block { margin-top: 24px; scroll-margin-top: 76px; }          /* 위에 붙은 머리띠(60px)에 가리지 않게 */
+    .block { margin-top: 56px; scroll-margin-top: 76px; }          /* 위에 붙은 머리띠(60px)에 가리지 않게 */
     @media (min-width: 900px) { #c-controls > .controls label.field { flex: 1; min-width: 0; } #c-controls > .controls select.wide { width: 100%; min-width: 0; font-size: .88rem; } }
     .block-head { margin: 0 0 12px; }
     .block-head p { margin-top: 4px; }
     #c-results.stale { opacity: .45; pointer-events: none; }        /* 새로 계산하는 동안 옛 결과는 흐리게 */
     .pairline { font-size: .9rem; color: var(--muted); display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0 16px; }
     .pairline b { color: var(--ink); font-family: var(--mono); font-weight: 700; }
-    .fact { display: grid; grid-template-columns: 30px 1fr; gap: 4px 12px; padding: 14px 0; border-top: 1px solid var(--line); }
-    .fact .mark { width: 22px; height: 22px; border-radius: 50%; margin-top: 4px; }
-    .fact .mark.where { background: var(--geo); } .fact .mark.rare { background: var(--soft); box-shadow: inset 0 0 0 6px #FBF9F4, 0 0 0 2px var(--soft); }
-    .fact h3 { font-size: 1.5rem; line-height: 1.25; letter-spacing: -.3px; text-wrap: balance; }
+    .fact { padding: 16px 0; border-top: 1px solid var(--line); }
+    .fact h3 { font-size: clamp(1.45rem, 2.7vw, 1.95rem); font-weight: 500; letter-spacing: -.02em; text-wrap: balance; }
     .fact p { color: var(--muted); font-size: .92rem; margin-top: 4px; max-width: 760px; }
-    @media (max-width: 620px) { .fact h3 { font-size: 1.22rem; } .fact { grid-template-columns: 1fr; } .fact .mark { display: none; } .card { padding: 20px; } }
+    @media (max-width: 620px) { .glance { gap: 32px; } .grid { gap: 32px; } .section-head { margin-top: 56px; } }
     .limit { font-size: .88rem; color: var(--muted); margin-top: 14px; }
 
     .watch { display: grid; grid-template-columns: 1.15fr 1fr; gap: 24px; align-items: start; }
     .watch > * { min-width: 0; }
     @media (max-width: 900px) { .watch { grid-template-columns: 1fr; } }
-    #strip { width: 100%; display: block; cursor: pointer; border-radius: 10px; }
+    #strip { width: 100%; display: block; cursor: pointer; border-radius: 8px; }
     @media (max-width: 620px) { .stage { padding: 10px; } .stage canvas { height: 220px; } .player { gap: 8px; } }
 
     #band { width: 100%; display: block; cursor: pointer; }
     .run-list { margin-top: 12px; border-top: 1px solid var(--line); }
     .run-row { display: grid; grid-template-columns: 28px 130px 130px 58px 1fr auto; gap: 12px; align-items: center; width: 100%; padding: 10px 8px; font: inherit; font-size: .92rem;
-               text-align: left; color: var(--ink); background: none; border: 0; border-bottom: 1px solid #E7E1D2; cursor: pointer; }
-    .run-row:hover { background: #F1ECE0; }
-    .run-row.on { background: #E3ECF8; }
-    .run-row .n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-size: .78rem; font-weight: 700; background: #C9D7EC; color: var(--ink); }
+               text-align: left; color: var(--ink); background: none; border: 0; border-bottom: 1px solid #E3E7EF; cursor: pointer; }
+    .run-row:hover { background: #F3F6FC; }
+    .run-row.on { background: #EDF1FE; }
+    .run-row .n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-size: .78rem; font-weight: 700; background: #DCE4FD; color: var(--ink); }
     .run-row.long .n { background: var(--geo); color: #fff; }
     .run-row .len { font-family: var(--mono); font-weight: 700; }
     .run-row .play { color: var(--accent); font-weight: 700; white-space: nowrap; }
@@ -234,31 +231,30 @@
     .reading { margin-top: 10px; }
     .fine { font-size: .84rem; color: var(--muted); margin-top: 8px; }
 
-    details.fold { border: 1px solid var(--line); border-radius: 16px; background: #FBF9F4; margin-top: 12px; }
-    details.fold > summary { list-style: none; cursor: pointer; min-height: 48px; padding: 12px 20px; display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 700; font-size: 1.05rem; }
+    details.fold { border-top: 1px solid var(--line); }
+    details.fold > summary { list-style: none; cursor: pointer; min-height: 48px; padding: 12px 0; display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 600; font-size: 1.05rem; }
     details.fold > summary::-webkit-details-marker { display: none; }
     details.fold > summary::before { content: "▸"; color: var(--accent); transition: transform .15s; }
     details.fold[open] > summary::before { transform: rotate(90deg); }
-    details.fold > .in { padding: 4px 20px 20px; }
+    details.fold > .in { padding: 4px 0 28px; }
     details.quiet > summary { cursor: pointer; font-size: .9rem; color: var(--muted); min-height: 32px; }
 
     /* 첫 화면 */
-    .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .duo canvas { width: 100%; height: 320px; display: block; }
-    .duo span { display: block; text-align: center; font-family: var(--mono); font-size: .8rem; color: #B9C0D4; }
-    @media (max-width: 860px) { .duo canvas { height: 220px; } }
-    .hero .switch { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
-    .hero .chip { background: transparent; color: #B9C0D4; border-color: #46506F; min-height: 36px; }
-    .hero .chip.on { background: var(--paper); color: var(--ink); border-color: var(--paper); }
-    .hero-cap { color: #B9C0D4; font-size: .9rem; min-height: 4.6em; }
-    .hero-cap small { display: block; color: var(--soft); margin-top: 4px; }
-    .glance { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+    #hero-seq { width: 100%; height: 440px; display: block; margin-top: 18px; }
+    @media (max-width: 860px) { #hero-seq { height: 330px; } }
+    .key-a { color: var(--accent); font-weight: 600; } .key-b { color: var(--b); font-weight: 600; }
+    .hero .switch { display: flex; gap: 8px; flex-wrap: wrap; }
+    .hero .chip { min-height: 36px; }
+    .hero .chip.on { background: var(--accent-bg); color: var(--accent); border-color: #C5CFF6; font-weight: 600; }
+    .hero-cap { min-height: 4.6em; max-width: 46em; flex: 1 1 300px; }
+    .hero-cap small { display: block; color: var(--muted); margin-top: 4px; }
+    .glance { display: grid; grid-template-columns: 1.25fr 1fr; gap: 56px; }
     @media (max-width: 900px) { .glance { grid-template-columns: 1fr; } }
-    .glance-stats { display: grid; gap: 16px; align-content: space-between; }
-    .glance-stats .stat-num { color: var(--ink); font-size: 1.7rem; }
+    .glance-stats { display: grid; align-content: start; }
+    .glance-stats .stat-num { font-size: 3rem; font-weight: 400; letter-spacing: -.04em; color: var(--ink); line-height: 1; }
     .ing { display: grid; grid-template-columns: minmax(150px, 1.25fr) 1.5fr 48px; gap: 6px 12px; align-items: center; margin-top: 12px; font-size: .9rem; }
     .ing .track { position: relative; height: 14px; border-radius: 4px; background: var(--paper2); }
-    .ing .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: #9DB4DA; }
+    .ing .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: #B4C3FB; }
     .ing .fill.order { background: var(--geo); } .ing b { font-family: var(--mono); text-align: right; }
     ul.plain { margin: 10px 0 0; padding-left: 20px; } ul.plain li { margin: 6px 0; }
 
@@ -276,7 +272,7 @@
 
     .result .rank { color: var(--muted); }
     @media (max-width: 760px) { .btn.small { min-height: 40px; } }
-    :focus-visible { outline: 3px solid var(--accent-light); outline-offset: 2px; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .status.busy::before { animation: none; } }
 
     /* ───── 인쇄 = 근거 보고서 (라이브러리 없이 브라우저의 "PDF 로 저장") ───── */
@@ -303,7 +299,7 @@
 <body>
 <header>
   <div class="wrap">
-    <a class="logo" href="#home"><span class="logo-dot"></span>ChoreoTrace</a>
+    <a class="logo" href="#home">ChoreoTrace</a>
     <nav id="nav">
       <a href="#home" data-tab="home">Overview</a>
       <a href="#compare" data-tab="compare">Compare</a>
@@ -319,26 +315,25 @@
 <!-- ════════════════════════ 소개 (Overview) ════════════════════════ -->
 <section data-page="home">
   <div class="hero">
-    <div>
-      <p class="eyebrow" style="color:var(--accent-light)">Dance × Tech · Conrad Challenge 2026</p>
-      <h1>See <em>where</em> and <em>why</em><br>two dances match</h1>
-      <p class="sub">Not one number like “73% similar.” ChoreoTrace finds the stretches where two dances follow the same moves in the same order, plays them side by side as skeletons, and shows how many unrelated dances match that closely.</p>
-      <div class="actions">
-        <a class="btn light" href="#compare" id="h-example">See an example comparison</a>
-        <a class="btn ghost" style="color:var(--paper);border-color:#B9C0D4" href="#upload">Check my choreography</a>
+    <div class="hero-text">
+      <h1>See where and why two dances match</h1>
+      <div>
+        <p class="sub">Not one number like “73% similar.” ChoreoTrace finds the stretches where two dances follow the same moves in the same order, plays them side by side as skeletons, and shows how many unrelated dances match that closely.</p>
+        <div class="actions">
+          <a class="btn" href="#compare" id="h-example">See an example comparison</a>
+          <a class="btn ghost" href="#upload">Check my choreography</a>
+        </div>
       </div>
     </div>
-    <div>
-      <div class="duo">
-        <div><canvas id="hero-a" aria-label="Skeleton of the dancer in video A"></canvas><span id="hero-ta">A</span></div>
-        <div><canvas id="hero-b" aria-label="Skeleton of the dancer in video B"></canvas><span id="hero-tb">B</span></div>
-      </div>
-      <p class="hero-cap" id="hero-cap">Starting the comparison engine in your browser. The first visit takes a few seconds longer.</p>
+    <canvas id="hero-seq" aria-label="Two dancers, A above and B below, shown pose by pose through the same stretch of time"></canvas>
+    <div class="hero-foot">
+      <div style="flex:1 1 300px"><p><span class="key-a" id="hero-ta">A</span> &nbsp; <span class="key-b" id="hero-tb">B</span></p>
+        <p class="hero-cap" id="hero-cap">Starting the comparison engine in your browser. The first visit can take up to half a minute.</p></div>
       <div class="switch"><button class="chip on" data-hero="same">One dance, two performers</button><button class="chip" data-hero="other">Unrelated dances</button></div>
     </div>
   </div>
 
-  <div class="section-head"><div><p class="eyebrow">Does it work?</p><h2>Same choreography scores higher. Usually, not always.</h2></div></div>
+  <div class="section-head"><div><h2>Same choreography scores higher. Usually, not always.</h2></div></div>
   <div class="glance">
     <div class="card">
       <p class="small muted" id="g-hist-note">-</p>
@@ -346,13 +341,13 @@
       <div class="plot-key"><span><i class="swatch" style="background:var(--geo)"></i><span id="g-npos">same choreography</span></span><span><i class="swatch" style="background:var(--soft)"></i><span id="g-nneg">different choreography</span></span></div>
     </div>
     <div class="glance-stats">
-      <div class="card stat"><p class="stat-num" id="g-auc">-</p><p class="stat-label" id="g-auc-label">-</p><p class="stat-note" id="g-auc-note">-</p></div>
-      <div class="card stat"><p class="stat-num" id="g-fpr">-</p><p class="stat-label" id="g-fpr-label">-</p><p class="stat-note" id="g-fpr-note">-</p></div>
-      <div class="card stat"><p class="stat-num" id="g-n">-</p><p class="stat-label" id="g-n-label">-</p><p class="stat-note" id="g-n-note">-</p></div>
+      <div class="stat"><p class="stat-num" id="g-auc">-</p><p class="stat-label" id="g-auc-label">-</p><p class="stat-note" id="g-auc-note">-</p></div>
+      <div class="stat"><p class="stat-num" id="g-fpr">-</p><p class="stat-label" id="g-fpr-label">-</p><p class="stat-note" id="g-fpr-note">-</p></div>
+      <div class="stat"><p class="stat-num" id="g-n">-</p><p class="stat-label" id="g-n-label">-</p><p class="stat-note" id="g-n-note">-</p></div>
     </div>
   </div>
 
-  <div class="section-head"><div><p class="eyebrow">Why order matters</p><h2>A wave matches everywhere. A sequence does not.</h2></div></div>
+  <div class="section-head"><div><h2>A wave matches everywhere. A sequence does not.</h2></div></div>
   <div class="grid g2">
     <div class="card">
       <p class="muted">Basic moves like a body wave, a bounce or simply standing still show up in almost every dance, so any two videos share a few seconds of them. What makes choreography someone’s work is how the moves are chosen and joined.</p>
@@ -367,13 +362,13 @@
     </div>
   </div>
 
-  <div class="section-head"><div><p class="eyebrow">How it works</p><h2>From video to evidence in four steps</h2></div></div>
-  <div class="grid g4">
-    <div class="card"><p class="step-n">01</p><h3>Pose extraction</h3><p class="muted small">MediaPipe reads 10 frames per second and records 12 joints: shoulders, elbows, wrists, hips, knees, ankles. This happens in your browser. The video is not uploaded.</p></div>
-    <div class="card"><p class="step-n">02</p><h3>Normalization</h3><p class="muted small">The hips become the origin and torso length becomes 1, so height, camera distance and position on screen drop out. Segments danced with the back to the camera are turned to face front.</p></div>
-    <div class="card"><p class="step-n">03</p><h3>Same order</h3><p class="muted small">Both videos are cut into 4-second segments. We slide one along the other to find where they agree best, and list every stretch that stays alike without a break.</p></div>
-    <div class="card"><p class="step-n">04</p><h3>Line-up</h3><p class="muted small">The same test is run on unrelated dances we keep, each cut to the length of B. If many of them match as closely, the match means little.</p></div>
-  </div>
+  <div class="section-head"><div><h2>From video to evidence in four steps</h2></div></div>
+  <ol class="steps">
+    <li><h3>Pose extraction</h3><p>MediaPipe reads 10 frames per second and records 12 joints: shoulders, elbows, wrists, hips, knees, ankles. This happens in your browser. The video is not uploaded.</p></li>
+    <li><h3>Normalization</h3><p>The hips become the origin and torso length becomes 1, so height, camera distance and position on screen drop out. Segments danced with the back to the camera are turned to face front.</p></li>
+    <li><h3>Same order</h3><p>Both videos are cut into 4-second segments. We slide one along the other to find where they agree best, and list every stretch that stays alike without a break.</p></li>
+    <li><h3>Line-up</h3><p>The same test is run on unrelated dances we keep, each cut to the length of B. If many of them match as closely, the match means little.</p></li>
+  </ol>
   <details class="fold"><summary>How each ingredient is computed</summary><div class="in">
     <div class="grid g3">
       <div class="feature-card"><h3><span class="dot" style="background:var(--geo)"></span>Movement shape</h3><p class="muted small">A trained Transformer encoder turns each 4-second segment into a 128-number vector, and we measure how closely two vectors point the same way. The default model averages five encoders trained from different random seeds. This is what the alignment score and the matching stretches are built on.</p><p class="formula">cos(embedding A, embedding B)</p></div>
@@ -384,7 +379,7 @@
 
 <!-- ════════════════════════ 비교 (Compare) ════════════════════════ -->
 <section data-page="compare" hidden>
-  <div class="section-head no-print"><div><p class="eyebrow">Compare</p><h2>Compare two videos</h2><p class="lead">Pick two videos. ChoreoTrace finds the stretches where they follow the same moves in the same order, plays them side by side, and runs the same test on unrelated dances.</p></div></div>
+  <div class="section-head no-print"><div><h2>Compare two videos</h2><p class="lead">Pick two videos. ChoreoTrace finds the stretches where they follow the same moves in the same order, plays them side by side, and runs the same test on unrelated dances.</p></div></div>
   <div class="card" id="c-controls">
     <div class="controls">
       <label class="field">Video A<select id="c-ref" class="wide"></select><span class="full-name" id="c-ref-full"></span></label>
@@ -434,10 +429,9 @@
 
     <!-- R1 결과: 어디(닮은 구간) · 얼마나 드문가(나란히 세우기). 둘을 하나의 결론으로 합치지 않는다 -->
     <div class="card block" id="v-card">
-      <p class="eyebrow">Result</p>
       <div class="pairline" id="v-pair"></div>
-      <div class="fact"><span class="mark where" aria-hidden="true"></span><div><h3 id="v-where"></h3><p id="v-where-sub"></p></div></div>
-      <div class="fact"><span class="mark rare" aria-hidden="true"></span><div><h3 id="v-rare"></h3><p id="v-rare-sub"></p></div></div>
+      <div class="fact"><div><h3 id="v-where"></h3><p id="v-where-sub"></p></div></div>
+      <div class="fact"><div><h3 id="v-rare"></h3><p id="v-rare-sub"></p></div></div>
       <div class="callout" id="v-behind" hidden style="margin:4px 0 12px"></div>
       <div class="chips no-print" style="margin-top:8px"><button class="btn" id="v-play">▶ Play the longest stretch</button><button class="btn ghost" id="v-print">Save report (PDF)</button></div>
       <p class="limit">Evidence for a closer look, not a finding that anything was copied. A short or missing match does not show that nothing was taken.</p>
@@ -465,7 +459,7 @@
           </div>
           <label class="check" style="padding:8px 0 0"><input type="checkbox" id="p-flip"> Mirror B <span class="small muted" id="p-flip-note"></span></label>
           <div style="margin-top:10px" id="p-scores"></div>
-          <p class="fine"><span id="p-turn-note"></span>Orange limbs are the dancer’s left (the right when B is mirrored). Hips are pinned to the center, so travel across the floor is not shown.</p>
+          <p class="fine"><span id="p-turn-note"></span>Darker limbs are the dancer’s left (the right when B is mirrored). Hips are pinned to the center, so travel across the floor is not shown. Only 12 joints are measured; the head, feet and body outline are drawn in.</p>
         </div>
       </div>
     </div>
@@ -509,7 +503,7 @@
       <div class="viz" style="margin-top:12px;max-width:760px"><canvas id="hm-canvas" height="420"></canvas><div class="tooltip" id="hm-tip" hidden></div></div>
       <div class="legend"><span>Low</span><div class="legend-bar" id="hm-legend"></div><span>High</span><span id="hm-range" class="mono"></span>
         <span style="display:flex;align-items:center;gap:6px"><span style="width:18px;border-top:3px dashed var(--ink);display:inline-block"></span>Best alignment</span>
-        <span style="display:flex;align-items:center;gap:6px"><span style="width:18px;height:6px;background:var(--geo);display:inline-block;border-radius:3px"></span>Matching stretches</span></div>
+        <span style="display:flex;align-items:center;gap:6px"><span style="width:18px;height:6px;background:#F3A28E;display:inline-block;border-radius:3px"></span>Matching stretches</span></div>
     </div></details>
 
     <details class="fold" id="f-feat"><summary>What the matched segments look like: shape, timing, floor path</summary><div class="in" style="max-width:720px">
@@ -542,7 +536,7 @@
 
 <!-- ════════════════════════ 찾기 (Search) ════════════════════════ -->
 <section data-page="search" hidden>
-  <div class="section-head"><div><p class="eyebrow">Search</p><h2>Find similar videos</h2><p class="lead">Pick one video and compare it with every stored dance cover. Those that follow the same moves in the same order come first. Stored covers are listed by song only: this public site does not hold their skeletons, so they cannot be played.</p></div></div>
+  <div class="section-head"><div><h2>Find similar videos</h2><p class="lead">Pick one video and compare it with every stored dance cover. Those that follow the same moves in the same order come first. Stored covers are listed by song only: this public site does not hold their skeletons, so they cannot be played.</p></div></div>
   <div class="card">
     <div class="controls">
       <label class="field">Video to search for<select id="s-query" class="wide"></select></label>
@@ -554,14 +548,14 @@
   </div>
   <div id="s-results" hidden>
     <div class="callout info" style="margin-top:20px" id="s-summary"></div>
-    <div class="card" style="margin-top:16px;padding:6px 8px" id="s-list"></div>
+    <div class="card" style="margin-top:16px;padding:0" id="s-list"></div>
     <p class="note">The score is the same alignment score as on the Compare tab. The vertical lines on each bar are the medians for different-choreography pairs (left) and same-choreography pairs (right) in our test.</p>
   </div>
 </section>
 
 <!-- ════════════════════════ 올리기 (Upload) ════════════════════════ -->
 <section data-page="upload" hidden>
-  <div class="section-head"><div><p class="eyebrow">For choreographers</p><h2>Check my choreography</h2><p class="lead">Compare a video of your dance with another video. You get the stretches that match, side by side, and how many unrelated dances match that closely. Everything runs in your browser: your video is not uploaded anywhere.</p></div></div>
+  <div class="section-head"><div><h2>Check my choreography</h2><p class="lead">Compare a video of your dance with another video. You get the stretches that match, side by side, and how many unrelated dances match that closely. Everything runs in your browser: your video is not uploaded anywhere.</p></div></div>
   <div class="slots">
     <div class="card slot" id="slot-mine"></div>
     <div class="card slot" id="slot-other"></div>
@@ -625,15 +619,15 @@ function setStatus(id, text, kind) {
   el.classList.toggle("busy", kind === "busy");
 }
 
-/** 점수 → 색 (밝은 종이색 → 주황 → 진한 적갈색). 히트맵·표·타임라인이 같은 색표를 쓴다 */
-const HEAT_STOPS = [[246, 243, 236], [243, 201, 168], [224, 122, 63], [194, 61, 20], [94, 26, 8]];
+/** 점수 → 색 (흰색 → 파랑). 히트맵·표·타임라인이 같은 색표를 쓴다 */
+const HEAT_STOPS = [[250, 251, 254], [224, 231, 253], [180, 195, 251], [122, 146, 246], [68, 100, 240]];
 function heatRGB(t) {
   t = Math.max(0, Math.min(1, t)) * (HEAT_STOPS.length - 1);
   const i = Math.min(HEAT_STOPS.length - 2, Math.floor(t)), f = t - i, a = HEAT_STOPS[i], b = HEAT_STOPS[i + 1];
   return [0, 1, 2].map((k) => Math.round(a[k] + (b[k] - a[k]) * f));
 }
 const heatCSS = (t) => `rgb(${heatRGB(t).join(",")})`;
-const heatText = (t) => (t > 0.55 ? "#fff" : "var(--ink)");
+const heatText = (t) => (t > 0.8 ? "#fff" : "var(--ink)");
 //: 표·타임라인의 점수 눈금. 실제 점수는 대부분 0.5~0.9 라서 0~1 로 칠하면 모든 칸이 진해진다 → 0.4~1.0 을 늘려 쓴다
 const SCORE_LO = 0.4;
 const scoreT = (v) => (v - SCORE_LO) / (1 - SCORE_LO);
@@ -673,10 +667,11 @@ function redrawAll() {
 // ═════════════════════════════ 뼈대 그리기 · 재생 ═════════════════════════════
 //  좌표는 서버가 정규화한 것: 엉덩이 중심이 (0,0), 몸통 길이가 1, y 는 아래가 + (화면 좌표와 같다).
 //  관절 번호 0~11 은 choreotrace.JOINT_NAMES 순서. 짝수 = 왼쪽, 홀수 = 오른쪽.
-let EDGES = [[0, 1], [0, 2], [2, 4], [1, 3], [3, 5], [0, 6], [1, 7], [6, 7], [6, 8], [8, 10], [7, 9], [9, 11]];
 
-//: 뼈대를 그리는 색 두 벌: 남색 바탕(재생기)과 밝은 바탕(정지 자세 띠·인쇄)
-const ON_DARK = { left: "#FF8A5C", right: "#F6F3EC", body: "#8F97AD" }, ON_PAPER = { left: "#C23D14", right: "#151B2E", body: "#8F97AD" };
+//: 영상 A 는 파랑, B 는 산호색. 왼쪽 팔다리(left)는 조금 진해서 거울로 뒤집힌 춤을 알아볼 수 있다
+const FIGURE = { A: { main: [52, 87, 240], left: [31, 54, 168] }, B: { main: [239, 111, 82], left: [186, 70, 45] } };
+/** 색을 바탕(흰색) 쪽으로 옅게: strength 1 = 그대로, 0 = 바탕색 */
+const tint = (rgb, strength = 1) => `rgb(${rgb.map((c) => Math.round(253 + (c - 253) * strength)).join(",")})`;
 /** 좌우를 뒤집은 자세: x 부호를 바꾸고 왼쪽 관절과 오른쪽 관절 번호를 맞바꾼다 (짝수 ↔ 홀수, normalize.mirror 와 같은 규칙) */
 const mirrored = (pts) => pts.map((_, k) => [-pts[k ^ 1][0], pts[k ^ 1][1]]);
 /** 뒤에서 본 자세를 앞에서 본 것처럼: 화면 좌우만 바꾸고 왼팔은 그대로 왼팔 (normalize.face_front 와 같은 규칙) */
@@ -684,25 +679,42 @@ const turned = (pts) => pts.map(([x, y]) => [-x, y]);
 /** 보여 줄 자세: 필요하면 앞으로 돌리고, 그다음 거울로 뒤집는다 */
 const posed = (pts, turn, mirror) => { const front = turn ? turned(pts) : pts; return mirror ? mirrored(front) : front; };
 
-/** 뼈대 하나를 ctx 의 상자 (x, y, w, h) 안에 그린다. 재생기와 정지 자세 띠가 같이 쓴다 */
-function drawSkeleton(ctx, pts, { x, y, w, h }, colors, lw) {
-  const s = h / 4.6, ox = x + w / 2, oy = y + h * 0.40;
+/**
+ * 사람 하나를 ctx 의 상자 (x, y, w, h) 안에 그린다. 첫 화면·재생기·정지 자세 띠가 같이 쓴다.
+ * 잰 것은 관절 12개뿐이고, 몸의 두께와 머리·발은 알아보기 쉽게 덧그린 것이다.
+ */
+function drawSkeleton(ctx, pts, { x, y, w, h }, colors, strength = 1) {
+  const s = h / 4.6, ox = x + w / 2, oy = y + h * 0.47;
   const P = pts.map(([px, py]) => [ox + px * s, oy + py * s]);
-  ctx.lineCap = "round"; ctx.lineJoin = "round";
-  for (const [a, b] of EDGES) {
-    const left = a % 2 === 0 && b % 2 === 0, right = a % 2 === 1 && b % 2 === 1;
-    ctx.strokeStyle = left ? colors.left : right ? colors.right : colors.body;
-    ctx.lineWidth = lw;
-    ctx.beginPath(); ctx.moveTo(...P[a]); ctx.lineTo(...P[b]); ctx.stroke();
+  const between = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const dot = (p, r) => { ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, Math.PI * 2); ctx.fill(); };
+  // 팔다리 한 마디: a 쪽 굵기 ra 에서 b 쪽 굵기 rb 로 가늘어진다
+  const limb = (a, b, ra, rb) => {
+    ra *= s; rb *= s;
+    const side = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2, c = Math.cos(side), d = Math.sin(side);
+    ctx.beginPath(); ctx.moveTo(a[0] + c * ra, a[1] + d * ra); ctx.lineTo(b[0] + c * rb, b[1] + d * rb);
+    ctx.lineTo(b[0] - c * rb, b[1] - d * rb); ctx.lineTo(a[0] - c * ra, a[1] - d * ra); ctx.fill();
+    dot(a, ra); dot(b, rb);
+  };
+  const chest = between(P[0], P[1], 0.5), hips = between(P[6], P[7], 0.5), length = Math.hypot(chest[0] - hips[0], chest[1] - hips[1]) || 1;
+  const up = [(chest[0] - hips[0]) / length, (chest[1] - hips[1]) / length];
+  const shoulder = [between(chest, P[0], 0.8), between(chest, P[1], 0.8)];
+  for (const k of [0, 1]) {                    // 0 = 왼쪽, 1 = 오른쪽. 다리와 발
+    ctx.fillStyle = tint(k === 0 ? colors.left : colors.main, strength);
+    const ankle = P[10 + k], out = ankle[0] > hips[0] ? 1 : -1;
+    limb(P[6 + k], P[8 + k], 0.15, 0.105); limb(P[8 + k], ankle, 0.105, 0.065); limb(ankle, [ankle[0] + out * 0.14 * s, ankle[1] + 0.05 * s], 0.065, 0.05);
   }
-  // 머리: 어깨 가운데에서 몸통 방향으로 조금 위
-  const sm = [(P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2], hm = [(P[6][0] + P[7][0]) / 2, (P[6][1] + P[7][1]) / 2];
-  const ux = sm[0] - hm[0], uy = sm[1] - hm[1], len = Math.hypot(ux, uy) || 1;
-  ctx.strokeStyle = colors.body; ctx.lineWidth = lw * 0.8;
-  ctx.beginPath(); ctx.arc(sm[0] + (ux / len) * s * 0.42, sm[1] + (uy / len) * s * 0.42, s * 0.2, 0, Math.PI * 2); ctx.stroke();
-  for (let k = 0; k < 12; k++) {
-    ctx.fillStyle = k % 2 === 0 ? colors.left : colors.right;
-    ctx.beginPath(); ctx.arc(P[k][0], P[k][1], lw * 0.9, 0, Math.PI * 2); ctx.fill();
+  // 몸통: 허리가 조금 들어간 면
+  const waist = [0, 1].map((k) => between(between(chest, hips, 0.62), between(P[k], P[6 + k], 0.62), 0.62));
+  ctx.fillStyle = ctx.strokeStyle = tint(colors.main, strength); ctx.lineWidth = 0.2 * s; ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.moveTo(...shoulder[0]); ctx.quadraticCurveTo(...waist[0], ...P[6]); ctx.lineTo(...P[7]); ctx.quadraticCurveTo(...waist[1], ...shoulder[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // 목과 머리
+  const head = [chest[0] + up[0] * s * 0.44, chest[1] + up[1] * s * 0.44];
+  limb(chest, head, 0.08, 0.08);
+  ctx.beginPath(); ctx.ellipse(head[0], head[1], s * 0.17, s * 0.215, Math.atan2(up[1], up[0]) + Math.PI / 2, 0, Math.PI * 2); ctx.fill();
+  for (const k of [0, 1]) {                    // 팔
+    ctx.fillStyle = tint(k === 0 ? colors.left : colors.main, strength);
+    limb(shoulder[k], P[2 + k], 0.115, 0.085); limb(P[2 + k], P[4 + k], 0.085, 0.055);
   }
 }
 
@@ -712,10 +724,7 @@ function drawFigure(canvas, pts, opt = {}) {
   const w = canvas.width / dpr, h = canvas.height / dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  // 바닥선 — 뼈대가 엉덩이에 고정돼 있음을 보여 준다
-  ctx.strokeStyle = "rgba(185,192,212,.18)"; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(w * 0.15, h * 0.9); ctx.lineTo(w * 0.85, h * 0.9); ctx.stroke();
-  if (pts) drawSkeleton(ctx, posed(pts, opt.turn, opt.mirror), { x: 0, y: 0, w, h }, ON_DARK, Math.max(2.5, h / 70));
+  if (pts) drawSkeleton(ctx, posed(pts, opt.turn, opt.mirror), { x: 0, y: 0, w, h }, FIGURE[opt.who || "A"]);
 }
 
 /** 이 구간에서 등을 보이고 추나: 왼어깨(0)가 오른어깨(1)보다 화면 왼쪽에 있으면 뒤에서 본 것이다 */
@@ -749,18 +758,19 @@ function howToShow(framesA, a0, lenA, framesB, b0, lenB) {
  */
 const stages = new Set();
 function makeStage(views, length, opts = {}) {
-  const st = { views, length, f: 0, playing: true, speed: 1, onFrame: opts.onFrame, fps: 10 };
+  const st = { views, length, f: 0, playing: true, speed: 1, onFrame: opts.onFrame, draw: opts.draw, fps: 10 };
   stages.add(st);
   views.forEach((v) => fitCanvas(v.canvas, v.canvas.clientHeight || 300));
   return st;
 }
 function drawStage(st) {
+  if (st.draw) { st.draw(st.f); return; }      // 첫 화면은 여러 자세를 한 캔버스에 그린다
   const k = Math.floor(st.f);
   for (const v of st.views) {
     if (!v.frames || !v.frames.length) { drawFigure(v.canvas, null); continue; }
     // rate: 이 화면이 한 프레임에 몇 프레임씩 나아가나 (연속 구간 재생에서 cand 가 다른 속도로 췄을 때 맞추려고)
     const idx = Math.min(v.frames.length - 1, Math.max(0, v.start + Math.floor(k * (v.rate || 1))));
-    drawFigure(v.canvas, v.frames[idx], { turn: v.turn, mirror: v.mirror });
+    drawFigure(v.canvas, v.frames[idx], { turn: v.turn, mirror: v.mirror, who: v.who });
   }
   if (st.onFrame) st.onFrame(k);
 }
@@ -864,8 +874,7 @@ async function loadHome() {
   $("g-hist-note").textContent = ref?.pos ? "Alignment score of every test pair. Each row is scaled to its own tallest bar." : "This model has no score distribution yet (run choreotrace.lineup with its checkpoint).";
   $("g-hist").hidden = !ref?.pos;
   drawHist();
-  await loadIngredients().catch(() => {});       // 실험 파일이 없어도 첫 화면은 뜬다
-  await showHero("same").catch(() => {});
+  await Promise.all([showHero("same").catch(() => {}), loadIngredients().catch(() => {})]);       // 하나가 안 돼도 나머지는 뜬다
 }
 
 /** 다른 안무 쌍의 5% 이하만 넘는 점수(문턱)를 넘긴 같은 안무 쌍의 비율. pos·neg 는 오름차순 점수 목록 */
@@ -881,16 +890,16 @@ function drawHist() {
   const { ctx, w, h } = fitCanvas(canvas, canvas.parentElement.clientWidth > 520 ? 330 : 240), lo = 0.4, hi = 1.0, step = 0.02, n = Math.round((hi - lo) / step);
   const x = (v) => 8 + (w - 16) * (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo), rowH = (h - 34) / 2;
   ctx.clearRect(0, 0, w, h);
-  ctx.font = "12px Inter, sans-serif"; ctx.textAlign = "center";
-  [[ref.pos, "#2F5DA8"], [ref.neg, "#8F97AD"]].forEach(([values, color], r) => {
+  ctx.font = "12px 'Hanken Grotesk', sans-serif"; ctx.textAlign = "center";
+  [[ref.pos, "#3457F0"], [ref.neg, "#A3ACBD"]].forEach(([values, color], r) => {
     const bins = new Array(n).fill(0), base = (r + 1) * rowH + r * 6;
     values.forEach((v) => bins[Math.max(0, Math.min(n - 1, Math.floor((v - lo) / step + 1e-9)))]++);
     const top = Math.max(...bins), bw = (w - 16) / n;
     ctx.fillStyle = color;
     bins.forEach((c, k) => { const bh = (rowH - 12) * c / top; ctx.fillRect(8 + k * bw + 1, base - bh, bw - 2, bh); });
-    ctx.strokeStyle = "#D9D2C0"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(8, base + .5); ctx.lineTo(w - 8, base + .5); ctx.stroke();
+    ctx.strokeStyle = "#DDE2EC"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(8, base + .5); ctx.lineTo(w - 8, base + .5); ctx.stroke();
   });
-  ctx.fillStyle = "#4A5166";
+  ctx.fillStyle = "#566074";
   for (let v = lo; v <= hi + 1e-9; v += 0.1) ctx.fillText(v.toFixed(1), Math.max(14, Math.min(w - 14, x(v))), h - 6);
 }
 
@@ -911,19 +920,45 @@ async function loadIngredients() {
 
 // ───── 첫 화면의 두 뼈대: 저장된 두 영상에서 찾아낸 가장 긴 구간을 맞춰 재생한다 ─────
 let heroStage = null, heroSeq = 0;
+/**
+ * 연속 동작: 구간을 0.7초씩 나눠 A 는 위, B 는 아래에 늘어놓고, 지금 추는 자세만 진하게 켠다.
+ *   a, b: {frames, start, len, turn, mirror}   한 줄이 다 켜지면 다음 자세들로 넘어간다
+ */
+function playSequence(a, b) {
+  if (heroStage) stages.delete(heroStage);
+  const canvas = $("hero-seq");
+  heroStage = makeStage([{ canvas }], a.len, { draw(f) {
+    const dpr = window.devicePixelRatio || 1, w = canvas.width / dpr, h = canvas.height / dpr, ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    const n = w > 900 ? 9 : w > 560 ? 6 : 4, step = Math.min(7, a.len / n), pages = Math.max(1, Math.floor(a.len / (n * step)));
+    f %= pages * n * step;
+    const page = Math.floor(f / (n * step)), row = h * 0.47, size = Math.min(row, (w / n) * 1.8);
+    for (let i = 0; i < n; i++) {
+      const from = (page * n + i) * step, at = Math.min(Math.max(f, from), from + step - 1);       // 자기 차례에만 움직인다
+      const strength = 0.16 + 0.84 * Math.max(0, 1 - Math.abs(from + step / 2 - f) / (step * 1.5));
+      [[a, "A", 0], [b, "B", h - row]].forEach(([v, who, y]) => {
+        const pts = v.frames[Math.min(v.frames.length - 1, Math.round(v.start + at * v.len / a.len))];
+        drawSkeleton(ctx, posed(pts, v.turn, v.mirror), { x: (w / n) * i, y: y + (row - size) / 2, w: w / n, h: size }, FIGURE[who], strength);
+      });
+    }
+  } });
+}
 async function showHero(kind) {
   const my = ++heroSeq, pair = examplePair(kind);
   if (!pair) return;
   const q = new URLSearchParams({ ref: pair[0].id, cand: pair[1].id });
-  const [d, pa, pb] = await Promise.all([api(`/api/runs?${q}`), api(`/api/pose/${encodeURIComponent(pair[0].id)}`), api(`/api/pose/${encodeURIComponent(pair[1].id)}`)]);
+  const [pa, pb] = await Promise.all(pair.map((v) => api(`/api/pose/${encodeURIComponent(v.id)}`)));
   if (my !== heroSeq) return;              // 그사이 다른 쪽을 눌렀다
-  EDGES = pa.edges;
+  // 닮은 구간을 찾는 몇 초 동안은 두 춤을 처음부터 그대로 보여 준다 (빈 무대로 기다리게 하지 않는다)
+  const opening = Math.min(pa.frames.length, pb.frames.length), start = howToShow(pa.frames, 0, opening, pb.frames, 0, opening);
+  playSequence({ frames: pa.frames, start: 0, len: opening, turn: start.turnA }, { frames: pb.frames, start: 0, len: opening, turn: start.turnB, mirror: start.flip });
+  $("hero-ta").textContent = "A"; $("hero-tb").textContent = "B"; $("hero-cap").textContent = "Finding the stretches where these two dances match…";
+  const d = await api(`/api/runs?${q}`);
+  if (my !== heroSeq) return;
   const run = d.runs[0], a0 = run ? run.ref_start_frame : 300, b0 = run ? run.cand_start_frame : 300;       // 닮은 구간이 없으면 둘 다 0:30 부터 8초
   const lenA = run ? run.ref_end_frame - a0 : 80, lenB = run ? run.cand_end_frame - b0 : 80;
   const how = howToShow(pa.frames, a0, lenA, pb.frames, b0, lenB);
-  if (heroStage) stages.delete(heroStage);
-  heroStage = makeStage([{ canvas: $("hero-a"), frames: pa.frames, start: a0, turn: how.turnA },
-                         { canvas: $("hero-b"), frames: pb.frames, start: b0, rate: lenB / lenA, turn: how.turnB, mirror: how.flip }], lenA);
+  playSequence({ frames: pa.frames, start: a0, len: lenA, turn: how.turnA }, { frames: pb.frames, start: b0, len: lenB, turn: how.turnB, mirror: how.flip });
   const times = (s, len) => `${mmss(s / 10)}–${mmss((s + len) / 10)}`;
   $("hero-ta").textContent = `A ${times(a0, lenA)}`; $("hero-tb").textContent = `B ${times(b0, lenB)}`;
   const text = kind === "same"
@@ -1035,7 +1070,6 @@ async function runCompare(scroll = true) {
     C = result;
     C.request = body;
     C.fromSearch = searchPick && searchPick.ref === body.ref && searchPick.cand === body.cand ? searchPick : null;      // 찾기에서 골라 온 쌍인가
-    EDGES = C.poses.edges;
     setStatus("c-status", `Done in ${C.elapsed_sec} s${isDemo() ? " · demo transform applied to B" : ""}`);
     $("c-empty").hidden = true; $("c-results").hidden = false;
     $("c-link-note").hidden = ![body.ref, body.cand].some((id) => id.startsWith("yt_"));
@@ -1123,7 +1157,7 @@ $("v-play").addEventListener("click", () => (RUNS().length ? selectRun(0) : sele
 function renderStretches() {
   const runs = RUNS(), ref = C.run_reference;
   $("band-key").innerHTML = ref ? `<span><i class="swatch" style="background:var(--geo)"></i>long: over ${longLine()} s, rare between different choreographies</span>
-    <span><i class="swatch" style="background:#9DB4DA"></i>a length unrelated dances also reach</span>` : "";
+    <span><i class="swatch" style="background:#B4C3FB"></i>a length unrelated dances also reach</span>` : "";
   const order = runs.map((_, k) => k).sort((x, y) => runs[x].ref_start_frame - runs[y].ref_start_frame);
   C.numberOf = Object.fromEntries(order.map((k, n) => [k, n + 1]));      // 화면에 붙이는 번호 = A 에서 나오는 순서
   const shown = C.showAll || order.length <= 15 ? order : [...order].sort((x, y) => x - y).slice(0, 12).sort((x, y) => runs[x].ref_start_frame - runs[y].ref_start_frame);   // runs 는 긴 순서
@@ -1153,24 +1187,24 @@ function drawBand() {
   ctx.clearRect(0, 0, w, h);
   ctx.textBaseline = "middle";
   [["A", yA, "ref"], ["B", yB, "cand"]].forEach(([name, y, side]) => {
-    ctx.fillStyle = "#F1ECE0"; ctx.fillRect(x(0), y, C[side + "_seconds"] * px, BAND.bar);
+    ctx.fillStyle = "#F3F6FC"; ctx.fillRect(x(0), y, C[side + "_seconds"] * px, BAND.bar);
     const [from, to] = C.ranges[side];                                            // 비교한 범위만 진한 바탕
-    ctx.fillStyle = "#DDD5C3"; ctx.fillRect(x(from), y, (to - from) * px, BAND.bar);
-    ctx.fillStyle = "#151B2E"; ctx.font = "700 14px 'JetBrains Mono', monospace"; ctx.textAlign = "left"; ctx.fillText(name, 4, y + BAND.bar / 2);
-    ctx.fillStyle = "#4A5166"; ctx.font = "12px Inter, sans-serif"; ctx.fillText(mmss(C[side + "_seconds"]), x(C[side + "_seconds"]) + 6, y + BAND.bar / 2);
+    ctx.fillStyle = "#D3D9E6"; ctx.fillRect(x(from), y, (to - from) * px, BAND.bar);
+    ctx.fillStyle = "#1B2130"; ctx.font = "700 14px 'Hanken Grotesk', sans-serif"; ctx.textAlign = "left"; ctx.fillText(name, 4, y + BAND.bar / 2);
+    ctx.fillStyle = "#566074"; ctx.font = "12px 'Hanken Grotesk', sans-serif"; ctx.fillText(mmss(C[side + "_seconds"]), x(C[side + "_seconds"]) + 6, y + BAND.bar / 2);
   });
   const spans = RUNS().map((r) => ["ref", "cand"].map((s) => [x(r[s + "_start_frame"] / C.fps[s]), x(r[s + "_end_frame"] / C.fps[s])]));
   spans.forEach(([a, b], k) => {                                                  // 잇는 띠를 먼저 (막대 아래에 깔리게)
-    ctx.fillStyle = k === RUN ? "rgba(194,61,20,.22)" : "rgba(47,93,168,.15)";
+    ctx.fillStyle = k === RUN ? "rgba(239,111,82,.22)" : "rgba(52,87,240,.15)";
     ctx.beginPath(); ctx.moveTo(a[0], yA + BAND.bar); ctx.lineTo(a[1], yA + BAND.bar); ctx.lineTo(b[1], yB); ctx.lineTo(b[0], yB); ctx.closePath(); ctx.fill();
   });
   spans.map((_, k) => k).reverse().forEach((k) => {      // 짧은 것부터 그려 긴 구간이 위에 오게
     const [a, b] = spans[k], long = isLong(RUNS()[k]);
     [[a, yA], [b, yB]].forEach(([s, y]) => {
-      ctx.fillStyle = long ? "#2F5DA8" : "#9DB4DA"; ctx.fillRect(s[0], y, Math.max(3, s[1] - s[0]), BAND.bar);
-      if (k === RUN) { ctx.strokeStyle = "#C23D14"; ctx.lineWidth = 2.5; ctx.strokeRect(s[0], y, Math.max(3, s[1] - s[0]), BAND.bar); }
+      ctx.fillStyle = long ? "#3457F0" : "#B4C3FB"; ctx.fillRect(s[0], y, Math.max(3, s[1] - s[0]), BAND.bar);
+      if (k === RUN) { ctx.strokeStyle = "#D9502F"; ctx.lineWidth = 2.5; ctx.strokeRect(s[0], y, Math.max(3, s[1] - s[0]), BAND.bar); }
       const hidden = spans.some(([a2, b2], m) => { const o = y === yA ? a2 : b2; return m < k && o[0] < s[1] - 1 && o[1] > s[0] + 1; });     // 더 긴 구간과 겹치면 번호를 뺀다
-      if (s[1] - s[0] >= 14 && !hidden) { ctx.fillStyle = long ? "#fff" : "#151B2E"; ctx.font = "700 11px 'JetBrains Mono', monospace"; ctx.textAlign = "center"; ctx.fillText(C.numberOf[k], (s[0] + s[1]) / 2, y + BAND.bar / 2 + 1); }
+      if (s[1] - s[0] >= 14 && !hidden) { ctx.fillStyle = long ? "#fff" : "#1B2130"; ctx.font = "700 11px 'Hanken Grotesk', sans-serif"; ctx.textAlign = "center"; ctx.fillText(C.numberOf[k], (s[0] + s[1]) / 2, y + BAND.bar / 2 + 1); }
     });
   });
 }
@@ -1245,12 +1279,12 @@ function drawControls() {
   const scores = [...k.videos.map((v) => v.score), mine];
   const lo = Math.floor((Math.min(...scores) - 0.02) * 20) / 20, hi = Math.ceil((Math.max(...scores) + 0.02) * 20) / 20;      // 0.05 단위로 끊은 눈금
   const x = (v) => 14 + (w - 28) * (v - lo) / (hi - lo);
-  ctx.strokeStyle = "#D9D2C0"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(8, base + .5); ctx.lineTo(w - 8, base + .5); ctx.stroke();
+  ctx.strokeStyle = "#DDE2EC"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(8, base + .5); ctx.lineTo(w - 8, base + .5); ctx.stroke();
   // 9픽셀 폭의 칸마다 몇 개가 들어가는지 먼저 센다. 높이 쌓이는 칸이 있으면 간격을 좁혀 위의 글자와 겹치지 않게 한다
   const columnOf = (v) => Math.round((x(v.score) - 14) / 9), counts = {};
   k.videos.forEach((v) => (counts[columnOf(v)] = (counts[columnOf(v)] || 0) + 1));
   const step = Math.min(9, (base - 26) / Math.max(...Object.values(counts))), stacked = {};
-  ctx.fillStyle = "#8F97AD";
+  ctx.fillStyle = "#A3ACBD";
   KP.dots = k.videos.map((v) => {
     const c = columnOf(v), level = (stacked[c] = (stacked[c] || 0) + 1);
     const dot = { x: 14 + c * 9, y: base + 2 - level * step + step / 2 - 4, text: `${v.title}${v.n_joined > 1 ? ` + ${v.n_joined - 1} more, joined` : ""} · ${fmt(v.score, 2)}` };
@@ -1258,9 +1292,9 @@ function drawControls() {
     return dot;
   });
   const mx = x(mine), right = mx > w * 0.6;
-  ctx.strokeStyle = "#C23D14"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(mx, 4); ctx.lineTo(mx, base + 4); ctx.stroke();
-  ctx.fillStyle = "#C23D14"; ctx.font = "700 13px Inter, sans-serif"; ctx.textAlign = right ? "right" : "left"; ctx.fillText(`B ${fmt(mine, 2)}`, mx + (right ? -7 : 7), 15);
-  ctx.fillStyle = "#4A5166"; ctx.font = "12px Inter, sans-serif"; ctx.textAlign = "center";
+  ctx.strokeStyle = "#D9502F"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(mx, 4); ctx.lineTo(mx, base + 4); ctx.stroke();
+  ctx.fillStyle = "#D9502F"; ctx.font = "700 13px 'Hanken Grotesk', sans-serif"; ctx.textAlign = right ? "right" : "left"; ctx.fillText(`B ${fmt(mine, 2)}`, mx + (right ? -7 : 7), 15);
+  ctx.fillStyle = "#566074"; ctx.font = "12px 'Hanken Grotesk', sans-serif"; ctx.textAlign = "center";
   for (let v = lo; v <= hi + 1e-9; v += hi - lo > 0.35 ? 0.1 : 0.05) ctx.fillText(v.toFixed(2), Math.max(18, Math.min(w - 18, x(v))), h - 8);
 }
 $("k-plot").addEventListener("mousemove", (ev) => {
@@ -1280,19 +1314,19 @@ function drawLengths() {
   if (!rr?.pos?.max) return;
   const mine = C.summary.longest_run?.seconds || 0, top = Math.max(26, mine + 3, rr.pos.max + 2, rr.neg.max + 2), x = (v) => 10 + (w - 20) * v / top;
   const names = [];
-  [[rr.pos, "#2F5DA8", `${rr.n_pos} same-choreography pairs`], [rr.neg, "#8F97AD", `${rr.n_neg} different-choreography pairs`]].forEach(([q, color, name], r) => {
+  [[rr.pos, "#3457F0", `${rr.n_pos} same-choreography pairs`], [rr.neg, "#A3ACBD", `${rr.n_neg} different-choreography pairs`]].forEach(([q, color, name], r) => {
     const y = 48 + r * 48;
     names.push([name, y - 13]);
     ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x(q.min), y); ctx.lineTo(x(q.max), y); ctx.stroke();
     ctx.fillStyle = color; ctx.fillRect(x(q.median), y - 6, x(q.p95) - x(q.median), 12);
-    ctx.fillStyle = "#151B2E"; ctx.fillRect(x(q.median) - 1, y - 9, 3, 18);
+    ctx.fillStyle = "#1B2130"; ctx.fillRect(x(q.median) - 1, y - 9, 3, 18);
   });
-  ctx.strokeStyle = "#C23D14"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x(mine), 4); ctx.lineTo(x(mine), h - 24); ctx.stroke();
-  ctx.font = "12px Inter, sans-serif"; ctx.textAlign = mine > top * 0.5 ? "left" : "right"; ctx.lineWidth = 5; ctx.strokeStyle = "#FBF9F4"; ctx.fillStyle = "#4A5166";
+  ctx.strokeStyle = "#D9502F"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x(mine), 4); ctx.lineTo(x(mine), h - 24); ctx.stroke();
+  ctx.font = "12px 'Hanken Grotesk', sans-serif"; ctx.textAlign = mine > top * 0.5 ? "left" : "right"; ctx.lineWidth = 5; ctx.strokeStyle = "#FDFDFE"; ctx.fillStyle = "#566074";
   names.forEach(([name, y]) => { const at = mine > top * 0.5 ? 10 : w - 10; ctx.strokeText(name, at, y); ctx.fillText(name, at, y); });      // 바탕색 테두리를 둘러 주황 선이 지나가도 읽히게
   const right = x(mine) > w * 0.6;
-  ctx.fillStyle = "#C23D14"; ctx.font = "700 13px Inter, sans-serif"; ctx.textAlign = right ? "right" : "left"; ctx.fillText(`this pair, ${mine.toFixed(0)} s`, x(mine) + (right ? -7 : 7), 15);
-  ctx.fillStyle = "#4A5166"; ctx.font = "12px Inter, sans-serif"; ctx.textAlign = "center";
+  ctx.fillStyle = "#D9502F"; ctx.font = "700 13px 'Hanken Grotesk', sans-serif"; ctx.textAlign = right ? "right" : "left"; ctx.fillText(`this pair, ${mine.toFixed(0)} s`, x(mine) + (right ? -7 : 7), 15);
+  ctx.fillStyle = "#566074"; ctx.font = "12px 'Hanken Grotesk', sans-serif"; ctx.textAlign = "center";
   for (let v = 0; v <= top; v += 5) ctx.fillText(`${v} s`, Math.max(14, x(v)), h - 6);
 }
 
@@ -1339,7 +1373,7 @@ function showStretch(a0, lenA, b0, lenB, title, sub, scroll) {
   if (player) stages.delete(player);
   $("p-scrub").max = lenA - 1;
   player = makeStage([{ canvas: $("p-ref"), frames: C.poses.ref, start: a0, turn: how.turnA },
-                      { canvas: $("p-cand"), frames: C.poses.cand, start: b0, rate: lenB / lenA, turn: how.turnB, mirror: flip }], lenA, { onFrame: (k) => { $("p-scrub").value = k; } });
+                      { canvas: $("p-cand"), who: "B", frames: C.poses.cand, start: b0, rate: lenB / lenA, turn: how.turnB, mirror: flip }], lenA, { onFrame: (k) => { $("p-scrub").value = k; } });
   player.speed = +$("p-speed").value;
   setPlaying(!matchMedia("(prefers-reduced-motion: reduce)").matches);
   drawStrip($("strip"), SHOW); drawBand(); drawHeatmap(); drawTimeline();
@@ -1355,16 +1389,16 @@ function drawStrip(canvas, show, columns) {
   if (!width) return;
   const n = columns || (width > 520 ? 6 : width > 400 ? 5 : 4), cell = Math.round(Math.min(150, Math.max(104, width / n * 1.5)));
   const { ctx, w, h } = fitCanvas(canvas, 2 * (cell + 18)), left = STRIP_LEFT, cw = (w - left) / n;      // 왼쪽 left 는 A·B 글자 자리
-  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#FDFDFE"; ctx.fillRect(0, 0, w, h);
   for (let k = 0; k < n; k++) {
-    if (k % 2) { ctx.fillStyle = "#F6F3EC"; ctx.fillRect(left + k * cw, 0, cw, h); }
+    if (k % 2) { ctx.fillStyle = "#F3F6FC"; ctx.fillRect(left + k * cw, 0, cw, h); }
     [["ref", show.a0, show.lenA, 0, show.turnA, false], ["cand", show.b0, show.lenB, 1, show.turnB, show.flip]].forEach(([side, start, len, row, turn, flip]) => {
       const frames = C.poses[side], f = Math.min(frames.length - 1, start + Math.round(k * (len - 1) / (n - 1))), y = row * (cell + 18);
-      drawSkeleton(ctx, posed(frames[f], turn, flip), { x: left + k * cw, y: y + 6, w: cw, h: cell - 8 }, ON_PAPER, 2.4);
-      ctx.fillStyle = "#4A5166"; ctx.font = "12px 'JetBrains Mono', monospace"; ctx.textAlign = "center"; ctx.fillText(clock(f, side), left + (k + 0.5) * cw, y + cell + 11);
+      drawSkeleton(ctx, posed(frames[f], turn, flip), { x: left + k * cw, y: y + 6, w: cw, h: cell - 8 }, FIGURE[row ? "B" : "A"]);
+      ctx.fillStyle = "#566074"; ctx.font = "12px 'Hanken Grotesk', sans-serif"; ctx.textAlign = "center"; ctx.fillText(clock(f, side), left + (k + 0.5) * cw, y + cell + 11);
     });
   }
-  ctx.fillStyle = "#151B2E"; ctx.font = "700 14px 'JetBrains Mono', monospace"; ctx.textAlign = "left"; ctx.fillText("A", 5, cell / 2); ctx.fillText("B", 5, cell * 1.5 + 18);
+  ctx.fillStyle = "#1B2130"; ctx.font = "700 14px 'Hanken Grotesk', sans-serif"; ctx.textAlign = "left"; ctx.fillText("A", 5, cell / 2); ctx.fillText("B", 5, cell * 1.5 + 18);
   canvas.dataset.n = n;
 }
 $("strip").addEventListener("click", (ev) => {
@@ -1442,25 +1476,25 @@ function drawHeatmap() {
     const r0 = pairs[0][0], r1 = pairs[pairs.length - 1][0];
     ctx.save();
     ctx.beginPath(); ctx.rect(l, t, pw, ph); ctx.clip();
-    ctx.strokeStyle = "#151B2E"; ctx.lineWidth = 2.5; ctx.setLineDash([7, 5]);
+    ctx.strokeStyle = "#1B2130"; ctx.lineWidth = 2.5; ctx.setLineDash([7, 5]);
     ctx.beginPath(); ctx.moveTo(xOf(candOf(r0)), yOf(r0)); ctx.lineTo(xOf(candOf(r1)), yOf(r1)); ctx.stroke();
     ctx.restore();
   }
-  // 닮은 구간: 굵은 파란 선 (고른 구간은 주황)
+  // 닮은 구간: 굵은 산호색 선 (고른 구간이 더 진하다)
   RUNS().forEach((run, k) => {
     const at = (list, frame) => list.reduce((best, f, n) => (Math.abs(f - frame) < Math.abs(list[best] - frame) ? n : best), 0);     // 가장 가까운 창
     const i0 = at(rs, run.ref_start_frame), i1 = at(rs, run.ref_end_frame - WINDOW), j0 = at(cs, run.cand_start_frame), j1 = at(cs, run.cand_end_frame - WINDOW);
-    ctx.strokeStyle = k === RUN ? "#FF8A5C" : isLong(run) ? "rgba(47,93,168,.95)" : "rgba(47,93,168,.55)"; ctx.lineWidth = isLong(run) || k === RUN ? 6 : 4; ctx.lineCap = "round";
+    ctx.strokeStyle = k === RUN ? "#D9502F" : "#F3A28E"; ctx.lineWidth = isLong(run) || k === RUN ? 6 : 4; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(l + (j0 + 0.5) * pw / nc, t + (i0 + 0.5) * ph / nr); ctx.lineTo(l + (j1 + 0.5) * pw / nc, t + (i1 + 0.5) * ph / nr); ctx.stroke();
   });
   // 고른 칸
   if (SEL) {
-    ctx.strokeStyle = "#2F5DA8"; ctx.lineWidth = 2;
+    ctx.strokeStyle = "#1B2130"; ctx.lineWidth = 2;
     const cw = Math.max(6, pw / nc), ch = Math.max(6, ph / nr);
     ctx.strokeRect(l + (SEL.j + 0.5) * pw / nc - cw / 2 - 2, t + (SEL.i + 0.5) * ph / nr - ch / 2 - 2, cw + 4, ch + 4);
   }
   // 눈금 (분:초)
-  ctx.fillStyle = "#4A5166"; ctx.font = "12px Inter, sans-serif";
+  ctx.fillStyle = "#566074"; ctx.font = "12px 'Hanken Grotesk', sans-serif";
   const fr = C.fps.ref, fc = C.fps.cand;
   const stepOf = (total) => (total > 240 ? 60 : total > 90 ? 30 : 10);
   // 눈금은 보이는 범위(첫 창 ~ 마지막 창)에서만. 시간 범위를 고르면 0:00 부터가 아니다
@@ -1506,26 +1540,26 @@ function drawTimeline() {
   const pw = w - TL.l - 8, cw = pw / n;
   Object.assign(TL, { pw, cw, n });
   ctx.clearRect(0, 0, w, h);
-  ctx.font = "12px Inter, sans-serif"; ctx.textBaseline = "middle";
+  ctx.font = "12px 'Hanken Grotesk', sans-serif"; ctx.textBaseline = "middle";
   TL_ROWS.forEach(([name, key], r) => {
     const y = TL.t + r * (TL.rowH + TL.gap);
-    ctx.fillStyle = "#4A5166"; ctx.textAlign = "right"; ctx.fillText(name, TL.l - 8, y + TL.rowH / 2);
+    ctx.fillStyle = "#566074"; ctx.textAlign = "right"; ctx.fillText(name, TL.l - 8, y + TL.rowH / 2);
     rows.forEach((row, i) => { ctx.fillStyle = heatCSS(scoreT(row[key])); ctx.fillRect(TL.l + i * cw, y, Math.max(1, cw - (cw > 4 ? 1 : 0)), TL.rowH); });
   });
   const yd = TL.t + TL_ROWS.length * (TL.rowH + TL.gap);
-  ctx.fillStyle = "#4A5166"; ctx.textAlign = "right"; ctx.fillText("◆ in order", TL.l - 8, yd + TL.rowH / 2);
-  ctx.fillStyle = "#151B2E";
+  ctx.fillStyle = "#566074"; ctx.textAlign = "right"; ctx.fillText("◆ in order", TL.l - 8, yd + TL.rowH / 2);
+  ctx.fillStyle = "#1B2130";
   rows.forEach((row, i) => { if (row.on_diagonal) ctx.fillRect(TL.l + i * cw, yd + 6, Math.max(1, cw - 1), TL.rowH - 12); });
   RUNS().forEach((run) => {      // 맨 위 띠: A 에서 닮은 구간이 덮는 창들
     const inside = rows.map((r, i) => [r.ref_start_frame, i]).filter(([f]) => f >= run.ref_start_frame && f + WINDOW <= run.ref_end_frame).map(([, i]) => i);
-    if (inside.length) { ctx.fillStyle = isLong(run) ? "#2F5DA8" : "#9DB4DA"; ctx.fillRect(TL.l + inside[0] * cw, 3, inside.length * cw, 7); }
+    if (inside.length) { ctx.fillStyle = isLong(run) ? "#3457F0" : "#B4C3FB"; ctx.fillRect(TL.l + inside[0] * cw, 3, inside.length * cw, 7); }
   });
-  if (RUNS().length) { ctx.fillStyle = "#4A5166"; ctx.textAlign = "right"; ctx.fillText("Stretches", TL.l - 8, 7); }
+  if (RUNS().length) { ctx.fillStyle = "#566074"; ctx.textAlign = "right"; ctx.fillText("Stretches", TL.l - 8, 7); }
   if (SEL) {
-    ctx.strokeStyle = "#2F5DA8"; ctx.lineWidth = 2;
+    ctx.strokeStyle = "#3457F0"; ctx.lineWidth = 2;
     ctx.strokeRect(TL.l + SEL.i * cw - 1, TL.t - 2, cw + 2, (TL_ROWS.length + 1) * (TL.rowH + TL.gap) + 1);
   }
-  ctx.fillStyle = "#4A5166"; ctx.textAlign = "center";
+  ctx.fillStyle = "#566074"; ctx.textAlign = "center";
   const [t0, t1] = C.ranges?.ref || [0, C.ref_seconds];     // 비교한 범위 (원래 영상 시각)
   const step = t1 - t0 > 240 ? 60 : t1 - t0 > 90 ? 30 : 10;
   for (let sec = Math.ceil(t0 / step) * step; sec <= t1; sec += step) {
@@ -1744,7 +1778,7 @@ async function slotReady(which, video) {
       ? `<span style="color:var(--warn)"><b>Tracking check:</b> ${esc(video.tracking)}</span> The tracker may have picked up someone else, or the dancer left the frame. You can compare only the clean part by setting a time range on the Compare tab.`
       : `<span style="color:var(--ok)"><b>Tracking check passed.</b></span> One person was tracked consistently from start to finish.`;
     if (s.stage) stages.delete(s.stage);
-    s.stage = makeStage([{ canvas: inSlot(which, "canvas"), frames: p.frames, start: 0 }], p.frames.length);
+    s.stage = makeStage([{ canvas: inSlot(which, "canvas"), frames: p.frames, start: 0, who: which === "mine" ? "A" : "B" }], p.frames.length);
     fillEarlier();
   } catch (e) { resetSlot(which, "Could not open this video: " + e.message, "error"); }
 }
