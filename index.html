@@ -49,7 +49,7 @@
       header .wrap { flex-wrap: wrap; height: auto; row-gap: 4px; padding-top: 8px; padding-bottom: 8px; }
       .logo { font-size: 1.05rem; }
       nav { width: 100%; justify-content: space-between; gap: 0; }
-      nav a { padding: 6px 10px; font-size: .9rem; }
+      nav a { padding: 6px; font-size: .88rem; }
     }
 
     main.wrap { padding-top: 32px; padding-bottom: 64px; }   /* .wrap 의 padding 이 main 보다 우선해 위아래 여백이 0 이 되던 것 */
@@ -245,7 +245,6 @@
     .key-a { color: var(--accent); font-weight: 600; } .key-b { color: var(--b); font-weight: 600; }
     .hero .switch { display: flex; gap: 8px; flex-wrap: wrap; }
     .hero .chip { min-height: 36px; }
-    .hero .chip.on { background: var(--accent-bg); color: var(--accent); border-color: #C5CFF6; font-weight: 600; }
     .hero-cap { min-height: 4.6em; max-width: 46em; flex: 1 1 300px; }
     .hero-cap small { display: block; color: var(--muted); margin-top: 4px; }
     .glance { display: grid; grid-template-columns: 1.25fr 1fr; gap: 56px; }
@@ -257,6 +256,19 @@
     .ing .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: #B4C3FB; }
     .ing .fill.order { background: var(--geo); } .ing b { font-family: var(--mono); text-align: right; }
     ul.plain { margin: 10px 0 0; padding-left: 20px; } ul.plain li { margin: 6px 0; }
+
+    .stat.wide { grid-template-columns: minmax(150px, 1fr) 2.4fr; gap: 0 40px; } .stat.wide .stat-num { font-size: 2.6rem; font-weight: 400; letter-spacing: -.04em; color: var(--ink); grid-row: 1 / 3; }
+    .stat.wide .stat-note { max-width: 68ch; }
+    @media (max-width: 620px) { .stat.wide { grid-template-columns: 1fr; gap: 6px; } .stat.wide .stat-num { grid-row: auto; } .stat.wide .stat-note { grid-column: 1; } }
+    #studio { scroll-margin-top: 90px; }
+    .chip.on { background: var(--accent-bg); color: var(--accent); border-color: #C5CFF6; font-weight: 600; }
+    .studio-hint { margin: 14px 0 12px; color: var(--muted); }
+    #studio-frame { display: block; width: 100%; height: 560px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+    .actions-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+    .split-bar { display: flex; height: 28px; border-radius: 8px; overflow: hidden; } .split-bar i { background: var(--accent); flex: 9; } .split-bar i + i { background: #EF6F52; flex: 1; }
+    .split-ends { display: flex; justify-content: space-between; gap: 20px; margin-top: 10px; } .split-ends p + p { text-align: right; }
+    .split-ends b { display: block; font-size: 2rem; font-weight: 400; letter-spacing: -.03em; line-height: 1.2; }
+    .split-note { color: var(--muted); max-width: 68ch; margin: 12px 0 32px; }
 
     /* 내 안무 확인: 칸 두 개 */
     .slots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; }
@@ -305,6 +317,7 @@
       <a href="#compare" data-tab="compare">Compare</a>
       <a href="#search" data-tab="search">Search</a>
       <a href="#upload" data-tab="upload">Check mine</a>
+      <a href="#method" data-tab="method">Method</a>
     </nav>
     <div class="model-chip" id="model-chip">Model <b>-</b></div>
   </div>
@@ -316,13 +329,14 @@
 <section data-page="home">
   <div class="hero">
     <div class="hero-text">
-      <h1>See where and why two dances match</h1>
+      <h1>Where choreographers post, teach and license their dances</h1>
       <div>
-        <p class="sub">Not one number like “73% similar.” ChoreoTrace finds the stretches where two dances follow the same moves in the same order, plays them side by side as skeletons, and shows how many unrelated dances match that closely.</p>
+        <p class="sub">ChoreoTrace is an online studio for choreographers, with AI that finds where two dances share the same moves in the same order.</p>
         <div class="actions">
-          <a class="btn" href="#compare" id="h-example">See an example comparison</a>
-          <a class="btn ghost" href="#upload">Check my choreography</a>
+          <button class="btn" id="h-studio">Try the studio mockup</button>
+          <a class="btn ghost" href="#compare" id="h-example">Compare two dances</a>
         </div>
+        <p class="fine">The dance comparison works today. The studio is a concept mockup.</p>
       </div>
     </div>
     <canvas id="hero-seq" aria-label="Two dancers, A above and B below, shown pose by pose through the same stretch of time"></canvas>
@@ -333,6 +347,63 @@
     </div>
   </div>
 
+  <div class="section-head"><div><h2>A dance can pass a billion views and bring its choreographer no share</h2></div></div>
+  <div>
+    <div class="stat wide"><p class="stat-num">1.7B+</p><p class="stat-label">views of BLACKPINK’s “How You Like That” dance video by September 2024</p>
+      <p class="stat-note">Asked about it at a National Assembly hearing, YG’s CEO put view revenue at hundreds of millions of won and said choreographers received no separate share. <a href="https://en.yna.co.kr/view/AEN20240924001600315" target="_blank" rel="noopener">Yonhap</a>, <a href="https://mobile.newsis.com/view/NISX20241007_0002911578" target="_blank" rel="noopener">Newsis</a></p></div>
+    <div class="stat wide"><p class="stat-num">₩0</p><p class="stat-label">paid by YouTube to the choreographer of the “Gangnam Style” horse dance, according to Segye Ilbo</p>
+      <p class="stat-note">The video had passed 5.5 billion views in May 2025. The choreographer did receive a one-time fee and a bonus. <a href="https://www.segye.com/newsView/20250514516892" target="_blank" rel="noopener">Segye Ilbo</a>, <a href="https://www.koreatimes.co.kr/amp/entertainment/shows-dramas/20140206/bitter-reality-behind-hilarious-dance" target="_blank" rel="noopener">The Korea Times</a></p></div>
+    <div class="stat wide"><p class="stat-num">85.9%</p><p class="stat-label">of 92 Korean choreographers surveyed had never received extra pay tied to a work’s success</p>
+      <p class="stat-note">Only 2.2% had ever registered choreography with the Korea Copyright Commission. Survey reported in July 2024. <a href="https://www.newsis.com/view/NISX20240729_0002830098" target="_blank" rel="noopener">Newsis</a></p></div>
+  </div>
+
+  <div class="section-head" id="studio"><div><h2>One studio for every choreographer</h2><p class="lead">A concept mockup you can click through. The messages, prices and records in it are examples.</p></div></div>
+  <div class="chips" role="group" aria-label="Part of the studio to show">
+    <button class="chip on" data-studio="08">Post</button><button class="chip" data-studio="09">Teach</button><button class="chip" data-studio="13">License</button><button class="chip" data-studio="10">Choose what AI can search</button>
+  </div>
+  <p class="studio-hint" id="studio-hint"></p>
+  <iframe id="studio-frame" src="studio.html#08" title="Studio concept mockup"></iframe>
+
+  <div class="section-head"><div><h2>AI that shows where two dances match</h2></div></div>
+  <div class="grid g2">
+    <div class="card">
+      <p>Our prototype tracks 12 joints and compares how they move over time, not the music or the clothes. It lists the seconds where two dances follow the same moves in the same order and plays them side by side.</p>
+      <p class="muted" style="margin-top:12px">With the creator’s permission, every new post would join a searchable dance database. A brand or a fan who finds a dance could then find the person who made it.</p>
+    </div>
+    <div class="card">
+      <p>A match is not proof of copying. Basic moves appear in many dances, so every result also shows how closely unrelated dances match. It tells people where to look.</p>
+      <div class="actions-row"><a class="btn" href="#upload">Check my choreography</a><a class="btn ghost" href="#method">See how we tested it</a></div>
+    </div>
+  </div>
+
+  <div class="section-head"><div><h2>We earn when the choreographer earns</h2><p class="lead">Example prices. We have not sold a license yet.</p></div></div>
+  <div class="split-bar" aria-hidden="true"><i></i><i></i></div>
+  <div class="split-ends"><p><b>$90</b>to the choreographer</p><p><b>$10</b>to ChoreoTrace</p></div>
+  <p class="split-note">From a $100 license to use one dance in an online ad for 30 days. The brand finds the creator in one place, agrees on a fee and gets permission in writing. Another month needs a new agreement.</p>
+  <ol class="steps">
+    <li><h3>Choreographers</h3><p>A free studio with one link to share. They decide what others may do with each dance.</p></li>
+    <li><h3>Students and fans</h3><p>Paid classes from the person who made the dance, and remix terms that say what is allowed.</p></li>
+    <li><h3>Brands</h3><p>A 30-day license for the choreography. We would test a 10% commission.</p></li>
+  </ol>
+
+  <div class="section-head"><div><h2>What works now, and what comes next</h2></div></div>
+  <ol class="steps">
+    <li><h3>Working today</h3><p>Reading joints from a video, comparing two dances and listing every matching stretch. You can try it on this site.</p></li>
+    <li><h3>Designed</h3><p>The studio, classes, licenses and permission settings. They exist as the mockup above.</p></li>
+    <li><h3>Next test</h3><p>Invite ten independent dance teachers to open studios. Four weeks later, count how many came back to post a second dance.</p></li>
+  </ol>
+
+  <div class="section-head"><div><h2>Why we are building this</h2></div></div>
+  <ol class="steps">
+    <li><h3>Mission</h3><p>Help choreographers get credited, asked and paid when people use their work.</p></li>
+    <li><h3>Vision</h3><p>Anyone who sees a dance online can find the person who made it.</p></li>
+    <li><h3>Values</h3><p>Creators choose what is searchable. AI training is a separate choice. A match starts a conversation and never decides who is right.</p></li>
+  </ol>
+</section>
+
+<!-- ════════════════════════ 작동 방식 (Method) ════════════════════════ -->
+<section data-page="method" hidden>
+  <div class="section-head"><div><h2>See where and why two dances match</h2><p class="lead">Not one number like “73% similar.” ChoreoTrace finds the stretches where two dances follow the same moves in the same order, plays them side by side as skeletons, and shows how many unrelated dances match that closely.</p></div></div>
   <div class="section-head"><div><h2>Same choreography scores higher. Usually, not always.</h2></div></div>
   <div class="glance">
     <div class="card">
@@ -648,7 +719,7 @@ function fitCanvas(canvas, cssHeight) {
 const loaded = {};   // 탭마다 처음 열 때 한 번만 불러올 것
 function showTab() {
   const tab = (location.hash || "#home").slice(1);
-  const valid = ["home", "compare", "search", "upload"].includes(tab) ? tab : "home";
+  const valid = ["home", "compare", "search", "upload", "method"].includes(tab) ? tab : "home";
   document.querySelectorAll("[data-page]").forEach((s) => (s.hidden = s.dataset.page !== valid));
   document.querySelectorAll("#nav a").forEach((a) => a.classList.toggle("active", a.dataset.tab === valid));
   if (valid === "research" && !loaded.research && DATA && MODELS) { loaded.research = true; loadResearch(); }
@@ -663,6 +734,32 @@ function redrawAll() {
   resizeStages(); drawHist(); drawExpChart();
   if (C) { drawBand(); drawControls(); drawLengths(); drawHeatmap(); drawTimeline(); if (SHOW && $("strip").offsetParent) drawStrip($("strip"), SHOW); }
 }
+
+// ═════════════════════════════ 첫 화면의 스튜디오 모형 ═════════════════════════════
+//  studio.html 을 iframe 으로 끼워 넣는다. 주소 끝의 번호가 모형의 장면 번호다 (studio.html 의 SCENES).
+const STUDIO_HINTS = {
+  "08": "Press “Post to my studio”, then “Share studio”.",
+  "09": "Ask a question as a fan. Switch to Creator to reply and open a paid class, then switch back to Fan to book it.",
+  "13": "Ask as a brand. Switch to Creator to set the fee, then back to Brand to accept it.",
+  "10": "Turn on “Include in movement search”. AI training is a separate switch and stays off unless the creator turns it on.",
+};
+function openStudio(scene) {
+  document.querySelectorAll("[data-studio]").forEach((b) => { b.classList.toggle("on", b.dataset.studio === scene); b.setAttribute("aria-pressed", b.dataset.studio === scene); });
+  $("studio-hint").textContent = STUDIO_HINTS[scene];
+  const view = $("studio-frame").contentWindow;
+  if (view.location.hash !== "#" + scene) view.location.replace("studio.html#" + scene);    // replace: 뒤로 가기 단추에 쌓이지 않게
+}
+document.querySelectorAll("[data-studio]").forEach((b) => b.addEventListener("click", () => openStudio(b.dataset.studio)));
+$("h-studio").addEventListener("click", () => $("studio").scrollIntoView());
+/** 모형의 높이는 화면마다 다르다: 안쪽 내용이 달라질 때마다 틀의 높이를 맞춘다 (안에서 따로 스크롤되지 않게) */
+function fitStudio() {
+  const inside = $("studio-frame").contentDocument?.body;
+  if (!inside) return;
+  new ResizeObserver(() => { if (inside.offsetHeight) $("studio-frame").style.height = inside.offsetHeight + 2 + "px"; }).observe(inside);
+}
+$("studio-frame").addEventListener("load", fitStudio);
+if ($("studio-frame").contentDocument?.readyState === "complete") fitStudio();
+openStudio("08");
 
 // ═════════════════════════════ 뼈대 그리기 · 재생 ═════════════════════════════
 //  좌표는 서버가 정규화한 것: 엉덩이 중심이 (0,0), 몸통 길이가 1, y 는 아래가 + (화면 좌표와 같다).

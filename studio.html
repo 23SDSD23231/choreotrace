@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ChoreoTrace Studio (concept mockup)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+  <style>
+    /* 사이트(index.html)와 같은 색과 글꼴. 영상에서 읽혀야 하므로 글자를 한 단계 크게 쓴다. */
+    :root { --ink: #1B2130; --paper: #FDFDFE; --panel: #F3F6FC; --line: #DDE2EC; --muted: #566074;
+            --accent: #3457F0; --accent-bg: #EDF1FE; --coral: #EF6F52; --coral-text: #B8432A; --ok: #0F766E; }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; font: 400 19px/1.5 'Hanken Grotesk', system-ui, 'Segoe UI', sans-serif;
+           font-variant-numeric: tabular-nums; color: var(--ink); background: var(--paper); }
+    h1, h2, p, dl, dd, ul, ol { margin: 0; padding: 0; }
+    ul, ol { list-style: none; }
+    h1 { font-size: clamp(2.2rem, 4.4vw, 3.7rem); font-weight: 400; line-height: 1.06; letter-spacing: -.035em; text-wrap: balance; overflow-wrap: anywhere; }
+    h2 { font-size: 1.35rem; font-weight: 600; letter-spacing: -.01em; line-height: 1.25; }
+    .muted { color: var(--muted); }
+    .wrap { width: 100%; max-width: 1320px; margin: 0 auto; padding: 0 36px; }
+
+    header { border-bottom: 1px solid var(--line); }
+    header .wrap { display: flex; align-items: center; gap: 24px; min-height: 72px; flex-wrap: wrap; }
+    .logo { font-weight: 600; font-size: 1.35rem; letter-spacing: -.02em; }
+    .tag { color: var(--coral-text); font-weight: 600; }
+    .roles { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+    .roles span { color: var(--muted); margin-right: 6px; }
+    .roles button { font: inherit; font-weight: 500; color: var(--muted); background: none; border: 0; border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+    .roles button[aria-pressed=true] { background: var(--ink); color: #fff; }
+
+    main { flex: 1; padding: 44px 0; display: grid; align-items: center; }
+    .two { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 60px; align-items: center; }
+    .clip { position: relative; aspect-ratio: 16 / 9; background: var(--panel); border-radius: 12px; overflow: hidden; }
+    .clip canvas, .clip video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    .stack > * + * { margin-top: 24px; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+    .btn { font: inherit; font-weight: 600; padding: 13px 26px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
+    .btn:hover { background: #2443CC; }
+    .btn.ghost { background: transparent; color: var(--accent); border-color: #C5CFF6; }
+    .btn.ghost:hover { background: var(--accent-bg); }
+    .btn.done, .btn.done:hover { background: var(--accent-bg); color: #2443CC; border-color: var(--accent-bg); }
+    :focus-visible { outline: 3px solid #9FB1FA; outline-offset: 2px; }
+
+    label.field { display: block; color: var(--muted); font-weight: 500; }
+    input[type=text], input[type=number], select { font: inherit; color: var(--ink); background: #fff; border: 1px solid #9099AB; border-radius: 8px; padding: 11px 14px; width: 100%; display: block; margin-top: 4px; }
+    input[type=file] { font: inherit; display: block; margin-top: 6px; max-width: 100%; }
+    .say { display: flex; gap: 12px; }
+    .say input { margin: 0; }
+
+    .facts > div { display: grid; grid-template-columns: 9.5rem 1fr; gap: 16px; padding: 13px 0; border-top: 1px solid var(--line); }
+    .facts > div:last-child { border-bottom: 1px solid var(--line); }
+    .facts dt { color: var(--muted); } .facts dd { font-weight: 600; overflow-wrap: anywhere; }
+    .talk li { padding: 15px 0; border-top: 1px solid var(--line); }
+    .talk li:last-child { border-bottom: 1px solid var(--line); }
+    .talk b { display: block; font-size: .9em; } .talk .fan b { color: var(--coral-text); } .talk .creator b { color: var(--accent); }
+
+    .switch { display: flex; align-items: center; gap: 24px; width: 100%; font: inherit; text-align: left; color: var(--ink); background: none; border: 0; border-top: 1px solid var(--line); padding: 20px 0; cursor: pointer; }
+    .switch > span:first-child { flex: 1; } .switch b { font-weight: 600; font-size: 1.15em; display: block; }
+    .switch i { flex: none; width: 66px; height: 38px; border-radius: 19px; background: #AEB6C6; position: relative; transition: background .2s; }
+    .switch i::after { content: ""; position: absolute; top: 4px; left: 4px; width: 30px; height: 30px; border-radius: 50%; background: #fff; transition: transform .2s; }
+    .switch[aria-checked=true] i { background: var(--accent); } .switch[aria-checked=true] i::after { transform: translateX(28px); }
+
+    .price { font-size: clamp(3.4rem, 7vw, 5.6rem); font-weight: 400; letter-spacing: -.04em; line-height: 1; }
+    .split { display: flex; height: 30px; border-radius: 8px; overflow: hidden; }
+    .split i { background: var(--accent); flex: 9; } .split i + i { background: var(--coral); flex: 1; }
+    .ends { display: flex; justify-content: space-between; gap: 20px; }
+    .ends b { font-size: 1.6rem; font-weight: 600; display: block; line-height: 1.2; }
+    .empty { text-align: center; padding: 0 0 4vh; } .empty h1 { margin-bottom: 18px; } .empty .btn { margin-top: 34px; }
+    .result { border-top: 3px solid var(--coral); padding-top: 22px; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+    .pair p { margin-top: 10px; }
+
+    footer { border-top: 1px solid var(--line); color: var(--muted); padding: 14px 0; font-size: .85em; }
+    .toast { position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 13px 24px; border-radius: 8px; font-weight: 500; max-width: 90vw; }
+    .scenes button { display: grid; grid-template-columns: 3.4rem 1fr; width: 100%; text-align: left; font: inherit; color: var(--ink); background: none; border: 0; border-top: 1px solid var(--line); padding: 11px 6px; cursor: pointer; }
+    .scenes button:hover { background: var(--panel); } .scenes b { color: var(--accent); }
+    kbd { font: inherit; font-weight: 600; border: 1px solid var(--line); border-radius: 6px; padding: 1px 9px; background: var(--panel); }
+
+    /* 홈페이지에 끼워 넣을 때: 화면 높이를 내용에 맞추고 글자를 본문 크기로 */
+    .visitor { min-height: 0; font-size: 17px; overflow: hidden; } .visitor main { display: block; padding: 32px 0 36px; } .visitor footer, .visitor .logo { display: none; }
+    .visitor header .wrap { min-height: 58px; } .visitor .two { gap: 40px; } .visitor h1 { font-size: clamp(1.8rem, 3.6vw, 2.6rem); }
+
+    @media (max-width: 860px) {
+      body { font-size: 17px; } .wrap { padding: 0 18px; } main { padding: 26px 0; } .two { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+      .roles { margin-left: 0; padding-bottom: 10px; } .roles span { display: none; } header .wrap { padding-top: 12px; row-gap: 6px; }
+      .facts > div { grid-template-columns: 7rem 1fr; }
+    }
+    @media (max-width: 560px) { .pair { grid-template-columns: 1fr; } .say { flex-wrap: wrap; } }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header><div class="wrap">
+    <span class="logo">ChoreoTrace</span><span class="tag" id="tag">Concept mockup</span>
+    <div class="roles" id="roles" role="group" aria-label="Viewing as"></div>
+  </div></header>
+  <main><div class="wrap" id="screen"></div></main>
+  <footer><div class="wrap">Concept mockup. The messages, prices, dates and records on this page are examples.</div></footer>
+  <div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+"use strict";
+/* ───── 1) 예시 동작 ───── 컴퓨터로 만든 샘플 춤 12초 (10fps, 관절 12개의 x·y 를 100배 한 정수). 실제 사람의 자료가 아니다 */
+const MOTION = [[25,-102,-43,-98,77,-100,-96,-93,66,-54,-85,-46,18,-2,-18,2,78,51,-48,76,34,119,-13,150],[24,-104,-41,-97,79,-91,-85,-121,111,-54,-123,-87,18,-2,-18,2,68,60,-51,74,28,130,-20,149],[34,-99,-35,-100,81,-80,-50,-150,117,-111,-77,-190,19,1,-19,-1,55,71,-54,73,18,144,-27,147],[32,-100,-34,-99,79,-79,-41,-153,103,-120,-48,-201,19,0,-19,0,50,74,-55,70,17,146,-30,143],[33,-100,-37,-100,79,-76,-41,-151,103,-119,-48,-201,20,0,-20,0,49,75,-57,71,16,147,-33,148],[36,-102,-37,-99,85,-80,-41,-151,104,-121,-47,-198,18,1,-18,-1,51,72,-55,70,17,148,-31,147],[39,-100,-29,-100,91,-106,-31,-154,131,-129,-52,-195,19,1,-19,-1,55,73,-52,72,24,148,-23,147],[39,-100,-28,-103,82,-129,-31,-155,130,-130,-58,-191,19,-1,-19,1,55,69,-75,54,23,146,-24,118],[42,-102,-27,-105,84,-130,-27,-156,133,-125,-60,-191,18,0,-18,0,53,71,-72,54,26,146,-22,115],[40,-98,-28,-102,82,-128,-28,-154,129,-126,-60,-190,17,0,-17,0,53,70,-73,56,24,149,-24,116],[40,-97,-28,-103,87,-124,-32,-152,132,-119,-68,-183,18,1,-18,-1,53,73,-71,59,25,149,-25,121],[43,-99,-24,-103,96,-103,-36,-154,140,-93,-84,-152,20,1,-20,-1,59,71,-49,72,29,147,-19,145],[43,-96,-24,-101,96,-87,-38,-152,143,-80,-78,-131,18,2,-18,-2,59,71,-46,73,32,148,-18,148],[44,-96,-23,-102,95,-88,-40,-150,144,-82,-82,-131,18,1,-18,-1,58,73,-46,73,32,145,-16,147],[45,-94,-26,-102,95,-87,-40,-153,144,-80,-81,-132,18,3,-18,-3,60,72,-47,72,32,145,-17,146],[44,-96,-25,-103,94,-83,-39,-154,129,-50,-80,-132,18,3,-18,-3,66,68,-50,72,28,140,-21,148],[38,-99,-29,-101,87,-79,-44,-151,71,-32,-87,-131,19,1,-19,-1,69,60,-53,73,18,123,-28,148],[40,-100,-33,-101,83,-76,-48,-150,57,-38,-87,-128,18,0,-18,0,72,59,-51,70,18,119,-29,147],[40,-99,-31,-102,85,-75,-48,-152,54,-38,-88,-126,19,1,-19,-1,73,62,-52,71,17,118,-33,148],[38,-96,-30,-99,87,-75,-46,-149,59,-34,-91,-127,18,1,-18,-1,72,58,-53,73,18,119,-31,148],[39,-97,-28,-101,93,-87,-73,-126,134,-70,-120,-109,19,1,-19,-1,75,55,-50,73,21,121,-27,147],[39,-95,-28,-101,94,-98,-79,-92,100,-148,-125,-78,18,2,-18,-2,78,56,-48,76,32,118,-19,151],[41,-100,-27,-104,94,-100,-75,-91,93,-147,-120,-75,19,2,-19,-2,79,55,-44,71,32,119,-18,147],[42,-100,-24,-102,95,-101,-75,-89,91,-148,-120,-76,18,0,-18,0,79,51,-44,75,32,119,-17,145],[42,-98,-24,-102,97,-97,-72,-87,105,-142,-120,-76,19,2,-19,-2,80,53,-45,73,32,120,-15,147],[39,-97,-26,-101,90,-79,-75,-80,134,-92,-116,-61,18,0,-18,0,77,56,-50,73,29,118,-22,146],[38,-97,-29,-98,86,-73,-75,-74,123,-49,-115,-53,17,1,-17,-1,78,55,-53,72,24,113,-26,143],[38,-95,-29,-101,83,-71,-75,-75,124,-47,-115,-53,18,0,-18,0,75,56,-51,73,27,117,-26,148],[39,-101,-28,-102,84,-72,-75,-76,125,-49,-117,-51,19,2,-19,-2,79,50,-54,72,26,116,-23,145],[40,-102,-29,-105,92,-97,-83,-106,139,-84,-127,-95,17,1,-17,-1,60,69,-51,69,27,144,-20,144],[41,-96,-29,-100,73,-138,-56,-147,122,-148,-97,-167,19,0,-19,0,57,70,-54,68,30,146,-20,140],[40,-97,-28,-101,59,-145,-41,-151,105,-165,-78,-182,18,0,-18,0,55,72,-48,73,29,149,-19,150],[38,-102,-28,-102,60,-149,-39,-156,104,-170,-77,-186,18,1,-18,-1,55,69,-50,73,30,148,-20,146],[38,-96,-27,-102,60,-147,-39,-152,103,-166,-81,-185,18,2,-18,-2,56,74,-51,73,29,148,-20,147],[37,-98,-30,-101,86,-119,-55,-147,122,-152,-77,-188,18,2,-18,-2,59,72,-53,70,35,145,-26,147],[37,-98,-30,-102,88,-80,-66,-140,110,-126,-70,-185,19,1,-19,-1,62,68,-57,67,44,143,-34,144],[39,-98,-30,-100,85,-74,-67,-138,105,-120,-68,-184,18,-1,-18,1,61,66,-59,67,39,146,-33,144],[39,-96,-27,-103,86,-77,-64,-136,108,-122,-65,-186,18,1,-18,-1,66,64,-58,65,41,144,-34,145],[39,-102,-29,-103,84,-77,-70,-136,107,-121,-66,-187,18,1,-18,-1,64,64,-59,66,40,141,-35,140],[40,-97,-27,-103,87,-75,-69,-135,108,-117,-66,-182,20,1,-20,-1,64,67,-58,69,41,147,-34,145],[38,-99,-28,-102,87,-77,-68,-137,107,-119,-69,-183,17,0,-17,0,64,67,-56,66,39,142,-33,144],[42,-97,-28,-103,86,-73,-65,-135,108,-119,-66,-184,17,1,-17,-1,65,68,-57,69,39,142,-30,142],[37,-98,-32,-101,82,-78,-72,-138,105,-119,-69,-185,20,1,-20,-1,61,66,-61,69,39,145,-36,143],[40,-99,-30,-100,86,-77,-78,-124,119,-111,-99,-170,18,2,-18,-2,63,67,-60,68,39,145,-33,142],[35,-98,-32,-100,80,-75,-86,-89,131,-68,-131,-88,17,0,-17,0,60,67,-56,72,42,146,-29,147],[36,-101,-33,-101,84,-78,-77,-79,125,-55,-122,-58,19,1,-19,-1,60,68,-52,70,45,147,-28,147],[36,-101,-32,-101,80,-76,-78,-76,123,-54,-124,-57,18,1,-18,-1,59,70,-55,71,43,149,-30,148],[34,-99,-35,-100,82,-76,-79,-77,126,-56,-125,-55,17,-1,-17,1,60,69,-55,72,46,147,-30,148],[33,-104,-30,-105,82,-80,-81,-82,124,-57,-125,-58,18,1,-18,-1,61,66,-56,71,43,145,-29,147],[35,-100,-33,-99,85,-79,-78,-81,126,-57,-120,-56,18,0,-18,0,60,70,-52,72,44,145,-30,149],[35,-100,-33,-102,80,-76,-80,-78,125,-56,-124,-57,19,0,-19,0,61,71,-56,72,44,148,-29,149],[34,-99,-35,-99,81,-73,-79,-78,124,-56,-127,-54,17,0,-17,0,57,71,-56,72,43,149,-31,148],[32,-101,-33,-100,83,-78,-81,-78,129,-57,-120,-52,19,1,-19,-1,61,70,-56,72,43,149,-30,147],[34,-99,-31,-101,86,-98,-85,-92,132,-82,-106,-46,17,-2,-17,2,64,67,-61,67,42,145,-33,142],[33,-99,-35,-99,81,-118,-88,-103,126,-101,-82,-57,17,-2,-17,2,65,66,-68,67,36,140,-39,139],[35,-98,-34,-100,83,-115,-85,-101,129,-97,-82,-51,17,0,-17,0,64,69,-62,67,40,143,-37,143],[31,-99,-39,-98,80,-116,-91,-104,125,-99,-85,-53,18,-1,-18,1,64,68,-65,64,34,141,-39,139],[31,-99,-33,-102,82,-118,-87,-102,126,-102,-85,-58,19,0,-19,0,62,66,-64,67,33,142,-40,138],[30,-101,-36,-100,79,-117,-86,-103,126,-100,-80,-57,19,-1,-19,1,68,65,-68,67,34,141,-39,141],[33,-100,-35,-98,81,-119,-88,-102,127,-100,-82,-53,19,1,-19,-1,64,64,-64,63,36,137,-39,140],[33,-103,-34,-99,84,-119,-87,-105,129,-100,-82,-58,20,0,-20,0,68,66,-63,65,39,138,-38,140],[32,-99,-37,-98,83,-117,-86,-100,126,-101,-83,-55,18,1,-18,-1,63,68,-64,65,37,141,-36,142],[33,-103,-35,-105,84,-123,-88,-106,129,-120,-110,-63,17,-1,-17,1,65,61,-67,63,38,138,-37,137],[41,-96,-28,-100,88,-121,-78,-99,131,-140,-127,-92,18,1,-18,-1,65,64,-63,64,39,142,-33,139],[43,-98,-24,-104,88,-121,-79,-100,129,-145,-126,-101,19,1,-19,-1,69,65,-61,63,42,141,-34,140],[43,-98,-28,-103,91,-122,-80,-102,128,-146,-126,-104,18,3,-18,-3,69,62,-64,62,40,139,-34,140],[42,-96,-28,-103,88,-123,-79,-102,129,-146,-128,-97,19,1,-19,-1,66,65,-64,64,39,139,-38,140],[42,-96,-27,-101,88,-123,-81,-100,128,-143,-124,-100,17,2,-17,-2,69,66,-62,65,41,141,-35,143],[40,-96,-28,-101,88,-122,-81,-101,127,-145,-127,-99,19,1,-19,-1,68,68,-63,68,38,138,-37,138],[42,-98,-23,-102,90,-123,-77,-101,131,-145,-124,-100,17,0,-17,0,69,65,-59,65,41,139,-33,140],[44,-97,-25,-102,90,-123,-78,-101,132,-148,-126,-100,17,2,-17,-2,66,62,-64,65,39,137,-35,138],[43,-95,-28,-101,90,-119,-79,-103,131,-143,-126,-94,17,0,-17,0,68,66,-63,64,41,139,-35,142],[35,-102,-34,-99,85,-111,-84,-101,131,-124,-129,-77,18,1,-18,-1,62,67,-63,66,33,143,-41,143],[31,-101,-36,-98,82,-108,-89,-100,128,-115,-126,-67,19,-2,-19,2,56,71,-62,70,31,147,-42,145],[30,-99,-37,-100,84,-105,-89,-98,129,-114,-127,-67,18,0,-18,0,54,69,-63,67,31,147,-44,145],[31,-102,-35,-101,82,-110,-89,-102,129,-116,-127,-70,20,0,-20,0,57,69,-64,67,29,146,-43,147],[30,-103,-36,-98,75,-125,-83,-122,99,-169,-126,-144,17,-1,-17,1,58,69,-61,66,35,144,-40,144],[31,-102,-40,-99,50,-147,-61,-147,13,-178,-24,-178,18,-3,-18,3,60,67,-59,68,42,143,-33,144],[30,-100,-39,-99,44,-149,-49,-147,2,-164,-5,-163,18,0,-18,0,62,67,-59,70,44,145,-31,147],[33,-102,-37,-98,44,-151,-51,-147,1,-166,-8,-162,18,0,-18,0,60,68,-61,72,44,144,-30,144],[31,-103,-37,-99,49,-152,-56,-149,0,-166,-10,-167,20,0,-20,0,64,66,-59,67,44,142,-31,144],[32,-100,-37,-95,69,-135,-81,-126,34,-170,-57,-166,19,1,-19,-1,61,69,-61,69,42,145,-34,144],[38,-100,-33,-100,87,-115,-82,-94,70,-162,-88,-141,19,1,-19,-1,65,67,-81,50,42,144,-31,116],[35,-100,-32,-101,86,-113,-82,-91,72,-159,-92,-139,19,1,-19,-1,62,69,-83,49,45,145,-31,113],[36,-96,-33,-101,85,-115,-83,-92,70,-163,-91,-140,19,0,-19,0,64,66,-82,49,41,140,-32,111],[34,-99,-34,-100,81,-118,-85,-100,88,-165,-95,-144,18,-1,-18,1,62,67,-82,52,43,144,-33,115],[31,-100,-36,-100,68,-140,-80,-129,114,-142,-101,-172,17,1,-17,-1,58,70,-57,69,40,147,-36,150],[29,-101,-38,-99,56,-148,-67,-141,93,-115,-96,-179,19,0,-19,0,79,46,-56,69,43,120,-34,147],[34,-102,-38,-99,57,-144,-67,-137,96,-112,-95,-178,18,-1,-18,1,82,48,-56,73,40,120,-34,149],[29,-101,-38,-99,57,-145,-68,-143,94,-114,-95,-178,19,-2,-19,2,80,51,-53,70,42,119,-32,150],[27,-101,-42,-98,47,-149,-81,-132,85,-125,-120,-161,19,1,-19,-1,77,51,-56,71,37,119,-37,146],[24,-102,-43,-97,28,-155,-97,-107,75,-141,-144,-118,18,-2,-18,2,74,52,-59,69,29,119,-44,148],[20,-102,-47,-97,27,-157,-98,-100,74,-143,-144,-101,18,-1,-18,1,78,54,-57,72,29,117,-43,149],[23,-103,-43,-97,27,-154,-93,-99,72,-146,-143,-103,18,-3,-18,3,79,53,-59,70,32,117,-43,149],[24,-104,-43,-96,27,-156,-95,-102,74,-146,-142,-103,19,-1,-19,1,76,54,-64,70,29,119,-42,147],[30,-100,-33,-100,57,-149,-82,-116,103,-158,-127,-134,17,1,-17,-1,73,60,-58,67,36,128,-40,143],[40,-98,-26,-103,82,-131,-69,-134,120,-160,-107,-163,17,0,-17,0,63,67,-60,68,38,142,-35,145],[40,-96,-26,-101,84,-127,-66,-134,123,-160,-105,-165,18,2,-18,-2,62,67,-59,68,38,144,-37,147],[41,-96,-27,-103,81,-127,-70,-134,120,-159,-108,-165,18,1,-18,-1,62,69,-61,67,38,143,-36,144],[41,-99,-26,-104,79,-135,-63,-141,111,-169,-95,-177,18,2,-18,-2,61,69,-60,68,38,142,-41,144],[43,-95,-25,-103,62,-144,-46,-151,56,-190,-38,-198,19,0,-19,0,58,72,-54,69,37,150,-38,147],[41,-99,-28,-105,50,-148,-35,-154,19,-183,-3,-191,18,1,-18,-1,55,71,-55,69,34,147,-41,148],[43,-95,-27,-101,48,-148,-32,-154,19,-185,0,-194,17,-1,-17,1,58,73,-53,70,37,150,-40,148],[43,-96,-23,-101,50,-150,-31,-154,21,-187,-1,-191,19,0,-19,0,57,69,-51,70,37,148,-40,148],[44,-96,-24,-102,53,-148,-33,-153,14,-178,-14,-199,17,3,-17,-3,61,71,-53,71,39,148,-34,149],[43,-95,-23,-102,51,-145,-38,-154,5,-158,-41,-199,16,2,-16,-2,65,69,-53,72,44,146,-30,147],[42,-95,-24,-103,52,-149,-37,-153,5,-156,-52,-199,17,1,-17,-1,65,68,-53,71,49,145,-28,146],[40,-95,-24,-101,50,-146,-40,-152,5,-155,-52,-198,17,2,-17,-2,62,69,-56,71,46,146,-30,146],[45,-97,-24,-104,52,-150,-38,-153,7,-154,-50,-198,20,0,-20,0,65,65,-53,71,46,147,-29,145],[35,-99,-33,-101,50,-151,-51,-150,11,-177,-38,-194,18,1,-18,-1,57,70,-67,63,32,145,-26,132],[28,-101,-41,-97,53,-149,-65,-139,30,-192,-27,-168,18,0,-18,0,51,74,-70,62,18,148,-17,121],[26,-103,-40,-96,50,-150,-67,-144,31,-194,-26,-166,18,-1,-18,1,44,71,-72,60,14,149,-18,118],[26,-103,-42,-99,49,-150,-68,-143,30,-194,-25,-167,18,-2,-18,2,47,72,-73,61,14,146,-19,119],[23,-101,-42,-97,48,-149,-71,-141,30,-192,-27,-164,18,-2,-18,2,43,73,-73,61,13,150,-18,118],[26,-103,-41,-97,51,-149,-67,-145,33,-196,-25,-167,18,-2,-18,2,47,73,-70,57,16,147,-16,116],[25,-106,-40,-96,50,-151,-66,-143,33,-195,-27,-165,19,-1,-19,1,47,71,-70,60,16,147,-17,115],[26,-103,-41,-98,51,-148,-67,-144,28,-193,-26,-166,17,-2,-17,2,47,74,-71,59,17,147,-17,116],[27,-103,-43,-97,49,-150,-69,-142,31,-194,-25,-168,17,-2,-17,2,47,70,-72,60,16,146,-17,118],[32,-101,-40,-98,56,-146,-61,-144,54,-195,-25,-174,17,-1,-17,1,46,75,-73,58,15,148,-22,116],[41,-99,-28,-104,69,-145,-51,-149,108,-171,-27,-193,18,0,-18,0,71,60,-49,70,12,115,-23,146],[42,-97,-27,-101,74,-140,-49,-152,117,-150,-30,-193,18,3,-18,-3,68,64,-53,72,7,116,-26,146],[43,-96,-27,-101,73,-139,-51,-149,119,-150,-32,-194,19,3,-19,-3,68,65,-52,72,7,118,-27,146],[42,-96,-23,-103,73,-139,-51,-147,117,-150,-28,-192,18,2,-18,-2,68,65,-49,72,8,117,-26,149],[45,-97,-23,-104,74,-139,-50,-150,121,-154,-30,-194,17,1,-17,-1,66,65,-51,72,9,115,-24,150],[44,-97,-25,-101,73,-139,-50,-150,119,-150,-29,-194,18,2,-18,-2,67,62,-51,71,9,116,-22,146],[44,-96,-23,-103,72,-140,-48,-149,120,-153,-30,-193,19,0,-19,0,68,63,-52,69,7,117,-25,149],[40,-99,-26,-104,74,-139,-49,-150,119,-150,-30,-193,18,2,-18,-2,68,63,-51,71,7,116,-23,145],[42,-97,-25,-105,74,-137,-50,-151,120,-151,-37,-198,19,2,-19,-2,69,63,-50,67,11,117,-23,147],[39,-97,-26,-101,78,-133,-59,-141,125,-144,-93,-175,19,1,-19,-1,46,75,-47,72,12,150,-19,149],[41,-99,-29,-104,79,-134,-67,-138,127,-134,-114,-141,18,1,-18,-1,49,75,-46,73,17,150,-14,149]];
+
+/* ───── 2) 상태 ───── */
+const FRESH = { posted: false, followed: false, comments: [], classOpen: false, booked: false, included: false, training: false,
+                request: "none", fee: 100, draftsShared: false, disputed: false, role: "creator" };
+const S = { ...FRESH, route: "setup", scene: -1, name: "", title: "Orbit", clips: {} };   // clips: {1: 영상 주소, 3: 영상 주소}
+try { S.name = localStorage.getItem("studio-name") || ""; S.title = localStorage.getItem("studio-title") || "Orbit"; } catch { /* 저장이 막힌 브라우저에서는 매번 새로 적는다 */ }
+
+const VISITOR = true; if (!/^#\d\d$/.test(location.hash)) location.replace("#08");              // 홈페이지 안에서 장면 번호로 열렸나
+if (VISITOR) { S.name = "Team ChoreoTrace"; S.title = "Orbit"; document.body.classList.add("visitor"); }
+
+const $ = (id) => document.getElementById(id);
+const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const who = () => esc(S.name || "[Name]"), dance = () => esc(S.title || "Orbit");
+const day = (plus = 0) => { const d = new Date(); d.setDate(d.getDate() + plus); return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); };
+const money = (n) => "$" + (Number.isInteger(n) ? n : n.toFixed(2));
+
+/* ───── 3) 장면표 ───── 콘티의 장면 번호, 시작 화면, 그 장면이 시작될 때의 상태 */
+const QUESTION = { by: "fan", text: "Can you slow down that last turn?" }, ANSWER = { by: "creator", text: "Sure! Join my next class." };
+const SCENES = [
+  { no: "07", what: "Empty search page", route: "search", state: {} },
+  { no: "08", what: "Post the first dance, then share the studio", route: "new", state: {} },
+  { no: "09", what: "A fan follows and asks, the creator opens a class", route: "routine", state: { posted: true, role: "fan" } },
+  { no: "10", what: "Include the dance in movement search", route: "settings", state: { posted: true } },
+  { no: "12", what: "Review drafts and permissions together", route: "review", state: { posted: true, included: true } },
+  { no: "13", what: "A brand asks for a 30-day license", route: "license", state: { posted: true, included: true, role: "brand" } },
+  { no: "14", what: "Video origin unknown", route: "origin", state: { posted: true, included: true } },
+  { no: "15", what: "Back in the studio, start a new routine", route: "studio", state: { posted: true, included: true, followed: true } },
+];
+function openScene(k) {
+  const scene = SCENES[Math.max(0, Math.min(SCENES.length - 1, k))];
+  Object.assign(S, FRESH, { comments: [] }, scene.state, { scene: SCENES.indexOf(scene), route: scene.route });
+  $("toast").hidden = true; render(); scrollTo(0, 0);
+}
+
+/* ───── 4) 화면 ───── 하나하나가 HTML 문자열을 돌려주는 함수다 */
+const clip = (n) => `<div class="clip" data-clip="${n}"></div>`;
+const button = (action, text, kind = "") => `<button class="btn ${kind}" data-do="${action}">${text}</button>`;
+const facts = (rows) => `<dl class="facts">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
+const toggle = (action, on, title, text) => `<button class="switch" role="switch" aria-checked="${on}" data-do="${action}"><span><b>${title}</b><span class="muted">${text}</span></span><i></i></button>`;
+
+const SCREENS = {
+  setup: () => `<div class="two" style="align-items:start"><div class="stack">
+      <h1>Set up before filming</h1>
+      <label class="field">Creator name shown on screen<input type="text" id="set-name" maxlength="40" value="${esc(S.name)}" placeholder="[Name]"></label>
+      <label class="field">Dance title<input type="text" id="set-title" maxlength="40" value="${esc(S.title)}"></label>
+      <label class="field">Clip 01, the original dance${S.clips[1] ? " (loaded)" : ""}<input type="file" accept="video/*" data-file="1"></label>
+      <label class="field">Clip 03, the different dance${S.clips[3] ? " (loaded)" : ""}<input type="file" accept="video/*" data-file="3"></label>
+      <p class="muted">Clips play only in this browser and are not uploaded. Choose them again after a reload. Without a clip, a computer-made figure dances.</p>
+    </div><div class="stack"><h2>Start at a scene</h2>
+      <div class="scenes">${SCENES.map((s, k) => `<button data-scene="${k}"><b>${s.no}</b><span>${s.what}</span></button>`).join("")}</div>
+      <p class="muted"><kbd>→</kbd> next scene &nbsp; <kbd>←</kbd> previous &nbsp; <kbd>R</kbd> restart scene &nbsp; <kbd>Esc</kbd> this page</p></div></div>`,
+
+  search: () => S.included
+    ? `<div class="two">${clip(1)}<div class="stack"><p class="muted">Movement search</p><h1>1 routine to search</h1>
+        ${facts([["Routine", dance()], ["Choreography", who()], ["Posted", day()]])}</div></div>`
+    : `<div class="empty"><p class="muted">Movement search</p><h1>No routines to search yet</h1>
+        <p class="muted">Dances appear here when their creators choose to include them.</p>${button("new", "Post the first routine")}</div>`,
+
+  new: () => S.posted
+    ? `<div class="two"><div class="clip" style="display:grid;place-items:center"><p class="muted">Add a video</p></div><div class="stack"><h1>New routine</h1>
+        <label class="field">Title<input type="text" maxlength="40" placeholder="Name your next dance"></label>
+        <label class="field">Choreography by<input type="text" value="${esc(S.name || "[Name]")}" readonly></label>
+        <p class="muted">Your first routine, ${dance()}, stays in your studio.</p></div></div>`
+    : `<div class="two">${clip(1)}<div class="stack"><h1>Post your first routine</h1>
+        ${facts([["Title", dance()], ["Choreography", who()], ["Who can watch", "Anyone with the link"]])}${button("post", "Post to my studio")}</div></div>`,
+
+  studio: () => `<div class="two">${clip(1)}<div class="stack"><h1>${who()}’s Studio</h1>
+      <div><h2>${dance()}</h2><p class="muted">Original routine. Choreography by ${who()}.</p></div>
+      <p class="muted">${S.followed ? "1 follower" : "No followers yet"}</p>
+      <div class="row">${S.role === "creator"
+        ? (S.scene === SCENES.length - 1 ? button("new", "+ New routine") + button("share", "Share studio", "ghost") : button("share", "Share studio"))
+        : followButton() + button("share", "Share studio", "ghost")}</div></div></div>`,
+
+  routine: () => `<div class="two"><div class="stack">${clip(1)}<div class="row" style="justify-content:space-between"><div><h2>${dance()}</h2><p class="muted">Choreography by ${who()}</p></div>${S.role === "creator" ? "" : followButton()}</div></div>
+      <div class="stack">${talk()}${S.classOpen ? classCard() : ""}
+        <div><h2>Fan remix terms</h2><p class="muted">Free for non-commercial fan versions. Credit ${who()} and tag the studio.</p></div></div></div>`,
+
+  settings: () => `<div class="two"><div class="stack"><h1>Search settings</h1><div>
+        ${toggle("include", S.included, "Include in movement search", `Let others find ${dance()} by its movement.`)}
+        ${toggle("training", S.training, "Allow AI training", "A separate choice. Off unless you turn it on.")}</div></div>
+      <div class="stack">${S.included
+        ? `<div class="clip" data-clip="joints"></div>${facts([["Routine", dance()], ["Credit", who()], ["Record", day() + ", with terms"], ["Motion", "Sequence of joint positions (sample)"]])}`
+        : `${clip(1)}<p class="muted">${dance()} is in your studio, but not in movement search.</p>`}</div></div>`,
+
+  review: () => `<div class="two" style="align-items:start"><div class="stack"><h1>Review the section together</h1>
+        <div class="pair"><div>${clip(1)}<p><b>${dance()}</b><br><span class="muted">Original</span></p></div><div>${clip(3)}<p><b>Other clip</b><br><span class="muted">In question</span></p></div></div>
+        <p class="muted">A match alone does not prove copying. No decision is made automatically.</p></div>
+      <div class="stack"><h2>Records for ${dance()}</h2>
+        ${facts([["Draft 1", S.draftsShared ? "Shared for this review" : "Private"], ["Draft 2", S.draftsShared ? "Shared for this review" : "Private"], ["Posted", day()], ["Permissions", S.draftsShared ? "Fan remix, non-commercial" : "Private"]])}
+        <div class="row">${S.draftsShared ? button("none", "Records shared", "done") : button("drafts", "Share drafts and permissions")}
+          ${S.disputed ? button("none", "Match disputed", "done") : button("dispute", "Dispute this match", "ghost")}</div>
+        ${S.disputed ? `<p>Both sides can now look at this section and add their records.</p>` : ""}</div></div>`,
+
+  license: () => ({ none: askScreen, sent: offerScreen, offered: acceptScreen, agreed: agreedScreen })[S.request](),
+
+  origin: () => `<div class="two">${clip(3)}<div class="stack"><p class="muted">Is this video AI-generated?</p><div class="result"><h1>Video origin unknown</h1></div>
+      ${facts([["Video history", "No source records"], ["Synthetic media", "Inconclusive"]])}
+      <p class="muted">This check looks at the video. It does not say who created the dance.</p></div></div>`,
+};
+
+const followButton = () => S.followed ? button("follow", "Following", "done") : button("follow", "Follow");
+function talk() {
+  const lines = S.comments.map((c) => `<li class="${c.by}"><b>${c.by === "fan" ? "Fan" : who()}</b>${esc(c.text)}</li>`).join("");
+  const asked = S.comments.some((c) => c.by === "fan"), answered = S.comments.some((c) => c.by === "creator");
+  const form = (text, label) => `<form class="say" data-form="say"><input type="text" name="text" maxlength="140" aria-label="${label}" value="${esc(text)}"><button class="btn">${label}</button></form>`;
+  let next = "";
+  if (S.role === "fan" && !asked) next = form(QUESTION.text, "Ask");
+  if (S.role === "creator" && asked && !answered) next = form(ANSWER.text, "Reply");
+  if (S.role === "creator" && answered && !S.classOpen) next = button("class", "Open a paid class");
+  return `<div class="stack"><h2>Questions</h2>${lines ? `<ul class="talk">${lines}</ul>` : `<p class="muted">No questions yet.</p>`}${next}</div>`;
+}
+const classCard = () => `<div class="result"><div class="row" style="justify-content:space-between"><div><h2>The last turn, slowly</h2><p class="muted">Class with ${who()}. $10, example price.</p></div>
+    ${S.role === "creator" ? `<p><b>${S.booked ? "1 booked" : "Open"}</b></p>` : S.booked ? button("none", "Booked", "done") : button("book", "Book a class")}</div></div>`;
+
+/* 이용권 네 단계: 브랜드가 묻는다 → 창작자가 금액을 정한다 → 브랜드가 받아들인다 → 합의 내용과 90 / 10 */
+const TERMS = () => [["Routine", dance()], ["Use", "Online ad"], ["Length", "30 days"], ["Rights", "Choreography only. Music and video are separate."]];
+const waiting = (text) => `<p class="muted">${text}</p>`;
+const askScreen = () => `<div class="two">${clip(1)}<div class="stack"><h1>License ${dance()}</h1>${facts(TERMS())}
+    ${S.role === "brand" ? button("ask", `Ask ${who()}`) : waiting("No requests yet.")}</div></div>`;
+const offerScreen = () => `<div class="two">${clip(1)}<div class="stack"><h1>${S.role === "creator" ? `A brand wants to use ${dance()}` : "Request sent"}</h1>${facts(TERMS())}
+    ${S.role === "creator" ? `<form class="say" data-form="fee" style="align-items:end"><label class="field" style="flex:1">Your fee in US dollars (example)<input type="number" name="fee" min="1" max="100000" step="1" required value="${S.fee}"></label><button class="btn">Offer these terms</button></form>` : waiting(`Waiting for ${who()} to set a fee.`)}</div></div>`;
+const acceptScreen = () => `<div class="two">${clip(1)}<div class="stack"><h1>${S.role === "brand" ? `${who()} offers 30 days for ${money(S.fee)}` : "Offer sent"}</h1>${facts(TERMS())}
+    ${S.role === "brand" ? button("accept", "Accept the terms") : waiting("Waiting for the brand to accept.")}</div></div>`;
+const agreedScreen = () => `<div class="two"><div class="stack"><p class="muted">One license, 30-day ad</p><p class="price">${money(S.fee)}</p>
+    <div class="split" aria-hidden="true"><i></i><i></i></div>
+    <div class="ends"><p><b>${money(S.fee * 0.9)}</b>Rights holder</p><p style="text-align:right"><b>${money(S.fee * 0.1)}</b>ChoreoTrace</p></div>
+    <p class="muted">Before taxes and processing costs.</p></div>
+    <div class="stack"><h1>Agreed in writing</h1>${facts([["Routine", dance()], ["Rights holder", who()], ["Starts", day()], ["Ends", day(30)], ["Another month", "Needs a new agreement"]])}</div></div>`;
+
+/* ───── 5) 누르면 일어나는 일 ───── */
+const go = (route) => () => { S.route = route; };
+const ACTIONS = {
+  none: () => {}, new: go("new"),
+  post: () => { S.posted = true; S.route = "studio"; toast("Posted to your studio"); },
+  share: () => toast("Studio link copied (example)"),
+  follow: () => { S.followed = !S.followed; },
+  class: () => { S.classOpen = true; }, book: () => { S.booked = true; },
+  include: () => { S.included = !S.included; }, training: () => { S.training = !S.training; },
+  drafts: () => { S.draftsShared = true; }, dispute: () => { S.disputed = true; },
+  ask: () => { S.request = "sent"; }, accept: () => { S.request = "agreed"; },
+};
+let toastTimer = 0;
+function toast(text) { $("toast").textContent = text; $("toast").hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $("toast").hidden = true; }, 2600); }
+
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-do], [data-scene], [data-role]");
+  if (!t) return;
+  if (t.dataset.scene) return openScene(Number(t.dataset.scene));
+  if (t.dataset.role) S.role = t.dataset.role; else ACTIONS[t.dataset.do]();
+  render(t.dataset.do ? `[data-do="${t.dataset.do}"]` : `[data-role="${t.dataset.role}"]`);
+});
+document.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const data = new FormData(e.target);
+  if (e.target.dataset.form === "fee") { S.fee = Number(data.get("fee")); S.request = "offered"; }
+  else { const text = data.get("text").trim(); if (!text) return; S.comments.push({ by: S.role === "creator" ? "creator" : "fan", text }); }
+  render();
+});
+document.addEventListener("input", (e) => {
+  if (e.target.id === "set-name") S.name = e.target.value.trim();
+  else if (e.target.id === "set-title") S.title = e.target.value.trim() || "Orbit";
+  else return;
+  try { localStorage.setItem("studio-name", S.name); localStorage.setItem("studio-title", S.title); } catch { /* 저장이 막혀도 이번 촬영에는 쓸 수 있다 */ }
+});
+document.addEventListener("change", (e) => {
+  const n = e.target.dataset?.file, file = e.target.files?.[0];
+  if (!n || !file) return;
+  if (S.clips[n]) URL.revokeObjectURL(S.clips[n]);
+  S.clips[n] = URL.createObjectURL(file); delete videos[n];
+  render(); toast(`Clip 0${n} loaded`);
+});
+document.addEventListener("keydown", (e) => {
+  if (VISITOR) return;
+  if (e.key === "Escape") { S.route = "setup"; S.scene = -1; return render(); }
+  if (e.target.matches("input, select, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "ArrowRight" && S.scene < SCENES.length - 1) openScene(S.scene + 1);
+  else if (e.key === "ArrowLeft" && S.scene > 0) openScene(S.scene - 1);
+  else if (e.key.toLowerCase() === "r" && S.scene >= 0) openScene(S.scene);
+});
+
+/* ───── 6) 그리기 ───── */
+const ROLES = { routine: ["creator", "fan"], license: ["creator", "brand"] };          // 보는 사람을 바꿀 수 있는 화면
+const TAGS = { license: "Concept mockup / Pricing example", origin: "Concept mockup / Planned test" };
+function render(focus) {
+  $("screen").innerHTML = SCREENS[S.route]();
+  $("tag").textContent = TAGS[S.route] || "Concept mockup";
+  $("roles").innerHTML = (ROLES[S.route] || []).length ? "<span>Viewing as</span>" + ROLES[S.route].map((r) => `<button data-role="${r}" aria-pressed="${S.role === r}">${r[0].toUpperCase() + r.slice(1)}</button>`).join("") : "";
+  document.querySelectorAll("[data-clip]").forEach(mountClip);
+  if (focus) document.querySelector(focus)?.focus({ preventScroll: true });
+}
+
+const videos = {};                                          // 화면을 다시 그려도 같은 <video> 를 옮겨 달아 이어서 재생한다
+function mountClip(box) {
+  const n = box.dataset.clip, url = S.clips[n];
+  if (!url) return box.append(document.createElement("canvas"));
+  if (!videos[n]) { videos[n] = Object.assign(document.createElement("video"), { src: url, muted: true, loop: true, playsInline: true });
+    videos[n].onerror = () => toast(`This browser cannot play clip 0${n}. Try an MP4 file.`); }
+  box.append(videos[n]); videos[n].play().catch(() => {});
+}
+
+/** t 초의 자세. 끝과 처음은 1초 동안 섞어 끊김 없이 되풀이한다 */
+function poseAt(t) {
+  const loop = MOTION.length - 10, f = (t * 10) % loop, i = Math.floor(f), u = f - i;
+  const at = (k) => { const a = MOTION[k], w = k < 10 ? 1 - k / 10 : 0, b = w ? MOTION[k + loop] : a; return a.map((v, j) => (v * (1 - w) + b[j] * w) / 100); };
+  const p = at(i), q = at((i + 1) % loop);
+  return Array.from({ length: 12 }, (_, j) => [p[2 * j] + (q[2 * j] - p[2 * j]) * u, p[2 * j + 1] + (q[2 * j + 1] - p[2 * j + 1]) * u]);
+}
+const COLORS = { 1: { main: "rgb(52,87,240)", left: "rgb(31,54,168)" }, 3: { main: "rgb(239,111,82)", left: "rgb(186,70,45)" } };
+
+/** 사람 하나 (index.html 의 drawSkeleton 과 같은 모양). 돌려주는 값은 화면 좌표의 관절 12개 */
+function drawPerson(ctx, pts, { x, y, w, h }, colors) {
+  const s = h / 4.6, ox = x + w / 2, oy = y + h * 0.47, P = pts.map(([px, py]) => [ox + px * s, oy + py * s]);
+  const between = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const dot = (p, r) => { ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, Math.PI * 2); ctx.fill(); };
+  const limb = (a, b, ra, rb) => {
+    ra *= s; rb *= s;
+    const side = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2, c = Math.cos(side), d = Math.sin(side);
+    ctx.beginPath(); ctx.moveTo(a[0] + c * ra, a[1] + d * ra); ctx.lineTo(b[0] + c * rb, b[1] + d * rb); ctx.lineTo(b[0] - c * rb, b[1] - d * rb); ctx.lineTo(a[0] - c * ra, a[1] - d * ra); ctx.fill();
+    dot(a, ra); dot(b, rb);
+  };
+  const chest = between(P[0], P[1], 0.5), hips = between(P[6], P[7], 0.5), length = Math.hypot(chest[0] - hips[0], chest[1] - hips[1]) || 1;
+  const up = [(chest[0] - hips[0]) / length, (chest[1] - hips[1]) / length], shoulder = [between(chest, P[0], 0.8), between(chest, P[1], 0.8)];
+  for (const k of [0, 1]) {
+    ctx.fillStyle = k === 0 ? colors.left : colors.main;
+    const ankle = P[10 + k], out = ankle[0] > hips[0] ? 1 : -1;
+    limb(P[6 + k], P[8 + k], 0.15, 0.105); limb(P[8 + k], ankle, 0.105, 0.065); limb(ankle, [ankle[0] + out * 0.14 * s, ankle[1] + 0.05 * s], 0.065, 0.05);
+  }
+  const waist = [0, 1].map((k) => between(between(chest, hips, 0.62), between(P[k], P[6 + k], 0.62), 0.62));
+  ctx.fillStyle = ctx.strokeStyle = colors.main; ctx.lineWidth = 0.2 * s; ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.moveTo(...shoulder[0]); ctx.quadraticCurveTo(...waist[0], ...P[6]); ctx.lineTo(...P[7]); ctx.quadraticCurveTo(...waist[1], ...shoulder[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+  const head = [chest[0] + up[0] * s * 0.44, chest[1] + up[1] * s * 0.44];
+  limb(chest, head, 0.08, 0.08);
+  ctx.beginPath(); ctx.ellipse(head[0], head[1], s * 0.17, s * 0.215, Math.atan2(up[1], up[0]) + Math.PI / 2, 0, Math.PI * 2); ctx.fill();
+  for (const k of [0, 1]) { ctx.fillStyle = k === 0 ? colors.left : colors.main; limb(shoulder[k], P[2 + k], 0.115, 0.085); limb(P[2 + k], P[4 + k], 0.085, 0.055); }
+  return P;
+}
+
+/** 10번: 왼쪽에 관절 12개를 찍은 사람, 오른쪽에 손목과 무릎이 지나온 높이. 어느 관절인지 점과 선의 색을 맞춘다 */
+const TRACKS = [["Wrist", 5, "#EF6F52"], ["Knee", 9, "#1B2130"]];
+function drawJoints(ctx, t, w, h) {
+  const P = drawPerson(ctx, poseAt(t), { x: 0, y: 0, w: w * 0.42, h }, { main: "rgb(190,202,250)", left: "rgb(168,182,243)" });
+  P.forEach((p, k) => { const track = TRACKS.find((r) => r[1] === k); ctx.fillStyle = track ? track[2] : "#3457F0"; ctx.beginPath(); ctx.arc(p[0], p[1], track ? 8 : 4.5, 0, Math.PI * 2); ctx.fill(); });
+  const left = w * 0.46, right = w * 0.95, seconds = 5;
+  ctx.font = "600 17px 'Hanken Grotesk', system-ui, sans-serif"; ctx.lineWidth = 3; ctx.lineJoin = "round";
+  TRACKS.forEach(([name, joint, color], row) => {
+    const mid = h * (0.32 + row * 0.42), size = h * 0.22;
+    // 선마다 자기 움직임의 폭에 맞춰 키운다 (무릎은 손목보다 훨씬 적게 움직여 같은 눈금이면 평평해 보인다)
+    const heights = MOTION.map((f) => f[2 * joint + 1] / 100), low = Math.min(...heights), high = Math.max(...heights), middle = (low + high) / 2;
+    ctx.fillStyle = color; ctx.fillText(name, left, mid - h * 0.15);
+    ctx.strokeStyle = color; ctx.beginPath();
+    for (let k = 0; k <= 100; k++) {
+      const y = poseAt(Math.max(0, t - seconds * (1 - k / 100)))[joint][1] - middle;
+      ctx.lineTo(left + (right - left) * k / 100, mid + y / (high - low || 1) * size);
+    }
+    ctx.stroke();
+  });
+}
+
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+function frame(ms) {
+  document.querySelectorAll("[data-clip] canvas").forEach((c) => {
+    const dpr = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight, n = c.parentElement.dataset.clip, t = still.matches ? 3 : ms / 1000 + 6;
+    if (!w || !h) return;
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    const ctx = c.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    if (n === "joints") drawJoints(ctx, t, w, h);
+    else drawPerson(ctx, poseAt(n === "3" ? t + 5 : t), { x: 0, y: 0, w, h }, COLORS[n]);
+  });
+  requestAnimationFrame(frame);
+}
+const openHash = () => openScene(SCENES.findIndex((scene) => scene.no === location.hash.slice(1)));
+if (VISITOR) { openHash(); addEventListener("hashchange", openHash); } else render();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
