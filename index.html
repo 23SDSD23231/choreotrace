@@ -953,6 +953,7 @@ function examplePair(kind) {
 }
 /** 예시 버튼: 고른 쌍을 드롭다운에 넣고 비교한다 */
 function pickExample(kind, run = true) {
+  if (!DATA) { setStatus("c-status", "Still loading. Try again in a few seconds."); return; }   // 공개판의 첫 방문은 엔진을 받느라 몇 초 걸린다
   const pair = examplePair(kind);
   $("c-demo-mirror").checked = kind === "demo"; $("c-demo-speed").value = kind === "demo" ? "1.1" : "1.0";
   if (!pair) { if (run) setStatus("c-status", "The dataset has no videos for this example.", "error"); return; }
