@@ -1,0 +1,1807 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ChoreoTrace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+  <style>
+    /* ───── 색 (강의 자료와 같은 팔레트) ───── */
+    :root {
+      --ink: #151B2E; --ink2: #1F2740; --paper: #F6F3EC; --paper2: #ECE7DB; --line: #D9D2C0;
+      --muted: #4A5166; --soft: #8F97AD; --accent: #C23D14; --accent-light: #FF8A5C; --accent-bg: #F3D9CD;
+      --geo: #2F5DA8; --tim: #B45309; --spa: #0F766E; --ok: #0F766E; --warn: #B45309; --err: #B3261E;
+      --mono: 'JetBrains Mono', Consolas, monospace; --display: 'Space Grotesk', 'Inter', sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+           color: var(--ink); background: var(--paper); line-height: 1.55; }
+    a { color: var(--accent); }
+    h1, h2, h3 { line-height: 1.2; margin: 0; font-family: var(--display); }
+    h2 { font-size: 1.75rem; font-weight: 700; letter-spacing: -.3px; }
+    h3 { font-size: 1.12rem; font-weight: 700; }
+    p { margin: 0; }
+    code { font-family: var(--mono); font-size: .86em; background: var(--paper2); padding: .1em .35em; border-radius: 4px; }
+    .wrap { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
+    .mono { font-family: var(--mono); }
+    .muted { color: var(--muted); }
+    .small { font-size: .85rem; }
+    [hidden] { display: none !important; }
+
+    /* ───── 머리 · 탭 ───── */
+    header { background: var(--ink); color: var(--paper); position: sticky; top: 0; z-index: 10; }
+    header .wrap { display: flex; align-items: center; gap: 24px; height: 60px; }
+    .logo { font-family: var(--display); font-weight: 700; font-size: 1.3rem; letter-spacing: -.5px; color: var(--paper); text-decoration: none; display: flex; align-items: center; gap: 10px; }
+    .logo-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent-light); box-shadow: 0 0 0 4px rgba(255,138,92,.25); }
+    nav { display: flex; gap: 4px; overflow-x: auto; }
+    nav a { color: #B9C0D4; text-decoration: none; padding: 8px 14px; border-radius: 8px; font-weight: 500; white-space: nowrap; }
+    nav a:hover { color: var(--paper); background: var(--ink2); }
+    nav a.active { color: var(--ink); background: var(--accent-light); font-weight: 700; }
+    .model-chip { margin-left: auto; font-size: .8rem; color: #B9C0D4; white-space: nowrap; }
+    .model-chip b { color: var(--paper); font-family: var(--mono); font-weight: 500; }
+    @media (max-width: 760px) {
+      .model-chip { display: none; }
+      /* 휴대폰: 로고 아래 두 번째 줄에 다섯 탭을 꽉 채워 놓는다 (한 줄에 다 들어가지 않아 잘리던 문제) */
+      header .wrap { flex-wrap: wrap; height: auto; row-gap: 4px; padding-top: 8px; padding-bottom: 8px; }
+      .logo { font-size: 1.05rem; }
+      nav { width: 100%; justify-content: space-between; gap: 0; }
+      nav a { padding: 6px 6px; font-size: .77rem; }
+    }
+
+    main.wrap { padding-top: 32px; padding-bottom: 64px; }   /* .wrap 의 padding 이 main 보다 우선해 위아래 여백이 0 이 되던 것 */
+    footer { border-top: 1px solid var(--line); padding: 20px 0 40px; color: var(--muted); font-size: .85rem; }
+
+    /* ───── 공통 부품 ───── */
+    .card { background: #FBF9F4; border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; }
+    .card + .card { margin-top: 16px; }
+    .grid > .card, .glance-stats > .card, .slots > .card, .glance > .card { margin-top: 0; }   /* 격자 안에서는 gap 이 간격을 맡는다. 이 줄이 없으면 둘째 카드부터 16px 내려앉는다 */
+    .card-dark { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .section-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin: 36px 0 14px; flex-wrap: wrap; }
+    .section-head:first-child { margin-top: 0; }
+    .eyebrow { font-size: .76rem; font-weight: 700; letter-spacing: 1.5px; color: var(--accent); text-transform: uppercase; }
+    .lead { color: var(--muted); margin-top: 6px; max-width: 780px; }
+    .grid { display: grid; gap: 16px; }
+    .grid > * { min-width: 0; }   /* 격자 칸 기본값(min-width:auto)은 넓은 표만큼 늘어나 페이지가 옆으로 밀린다. 표는 .scroll 안에서 스크롤 */
+    .g2 { grid-template-columns: repeat(2, 1fr); } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 900px) { .g3, .g4 { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 620px) { .g2, .g3, .g4 { grid-template-columns: 1fr; } }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: end; }
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: .82rem; color: var(--muted); font-weight: 500; }
+    select, input[type=number], input[type=text] {
+      font: inherit; font-size: .95rem; color: var(--ink); background: #fff; border: 1px solid #C9C1AD; border-radius: 8px; padding: 8px 10px; min-width: 120px; }
+    select.wide { min-width: 300px; max-width: 100%; }
+    @media (max-width: 620px) { select.wide { min-width: 0; width: 100%; } label.field { width: 100%; } }
+    label.check { display: flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--ink); padding-bottom: 8px; }
+    .btn { font: inherit; font-weight: 700; padding: 10px 18px; border-radius: 10px; border: 0; cursor: pointer;
+           background: var(--accent); color: #fff; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+    .btn:hover { filter: brightness(1.08); }
+    .btn:disabled { background: #B8B2A3; cursor: default; filter: none; }
+    .btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); }
+    .btn.light { background: var(--accent-light); color: var(--ink); }
+    .btn.small { padding: 6px 12px; font-size: .85rem; border-radius: 8px; }
+    .btn.icon { padding: 8px 12px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { font: inherit; font-size: .85rem; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    .badge { display: inline-block; font-size: .75rem; font-weight: 700; border-radius: 999px; padding: 2px 10px; background: var(--paper2); color: var(--muted); white-space: nowrap; }
+    .badge.songA_original, .badge.songB_original { background: var(--accent-bg); color: #8A2A0C; }
+    .badge.songA_other, .badge.songB_other { background: #E3ECF8; color: #1F4683; }
+    .badge.uploads { background: #DDF0EC; color: #0B5A53; }
+    .badge.links { background: #FDE2E2; color: #8A1C1C; }
+    input.time { width: 76px; text-align: center; }
+    .range-row { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: flex-end; margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); }
+    .range-row .pair { display: flex; gap: 6px; align-items: center; }
+    .src-pick { display: flex; gap: 14px; margin-bottom: 8px; flex-wrap: wrap; }
+    .src-pick label.check { padding: 0; }
+    input[type=url] { font: inherit; font-size: .95rem; color: var(--ink); background: #fff; border: 1px solid #C9C1AD; border-radius: 8px; padding: 8px 10px; width: 100%; }
+    .badge.same { background: var(--ink); color: var(--paper); }
+    .status { min-height: 1.4em; font-size: .9rem; color: var(--muted); margin-top: 12px; }
+    .status.error { color: var(--err); }
+    .status.busy::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -1px;
+                           border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .note { font-size: .85rem; color: var(--muted); margin-top: 12px; }
+    .callout { border-left: 4px solid var(--accent); background: var(--accent-bg); padding: 12px 16px; border-radius: 0 10px 10px 0; font-size: .92rem; }
+    .callout.info { border-color: var(--spa); background: #DDF0EC; }
+    table.t { border-collapse: collapse; width: 100%; font-size: .9rem; }
+    table.t th { text-align: left; font-weight: 700; padding: 8px 10px; background: var(--paper2); border-bottom: 1px solid var(--line); white-space: nowrap; }
+    table.t td { padding: 7px 10px; border-bottom: 1px solid #E7E1D2; }
+    table.t td.num, table.t th.num { text-align: right; font-family: var(--mono); font-size: .85rem; }
+    table.t tbody tr.clickable { cursor: pointer; }
+    table.t tbody tr.clickable:hover td { background: #F1ECE0; }
+    table.t tbody tr.selected td { outline: 2px solid var(--geo); outline-offset: -2px; }
+    .scroll { overflow-x: auto; }
+    .table-box { max-height: 460px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+    .table-box table.t th { position: sticky; top: 0; z-index: 1; }
+
+    /* ───── 소개 ───── */
+    .hero { background: var(--ink); color: var(--paper); border-radius: 24px; padding: 48px; display: grid; grid-template-columns: 1.35fr 1fr; gap: 32px; align-items: center; overflow: hidden; }
+    .hero h1 { font-size: clamp(2.1rem, 4.6vw, 3.6rem); font-weight: 700; letter-spacing: -1.2px; }
+    .hero h1 em { font-style: normal; color: var(--accent-light); }
+    .hero p.sub { color: #B9C0D4; font-size: 1.12rem; margin: 18px 0 28px; max-width: 560px; }
+    .hero .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .hero canvas { width: 100%; height: 360px; display: block; }
+    .hero-cap { font-size: .8rem; color: var(--soft); text-align: center; margin-top: 4px; }
+    @media (max-width: 860px) { .hero { grid-template-columns: 1fr; padding: 32px 24px; } .hero canvas { height: 260px; } }
+    .stat { padding: 20px 22px; }
+    .stat-num { font-family: var(--mono); font-size: 2rem; font-weight: 700; color: var(--accent); line-height: 1.1; }
+    .stat-label { font-weight: 700; margin-top: 4px; }
+    .stat-note { font-size: .82rem; color: var(--muted); margin-top: 2px; }
+    .step-n { font-family: var(--mono); color: var(--accent); font-weight: 700; }
+    .feature-card h3 { margin: 4px 0 8px; }
+    .feature-card .formula { font-family: var(--mono); font-size: .82rem; background: var(--paper2); border-radius: 8px; padding: 8px 10px; margin-top: 10px; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+
+    /* ───── 비교 결과 ───── */
+    .card-dark .muted { color: #B9C0D4; }
+    .kv { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: .92rem; }
+    .kv:last-child { border-bottom: 0; }
+    .kv b { font-family: var(--mono); text-align: right; }
+    .fbar { display: grid; grid-template-columns: 82px 1fr 52px; gap: 10px; align-items: center; margin: 8px 0; font-size: .9rem; }
+    .fbar-track { height: 12px; background: var(--paper2); border-radius: 6px; overflow: hidden; }
+    .fbar-fill { height: 100%; border-radius: 6px; }
+    .fbar b { font-family: var(--mono); text-align: right; }
+    .viz { position: relative; }
+    .viz canvas { display: block; width: 100%; }
+    .tooltip { position: absolute; pointer-events: none; background: var(--ink); color: var(--paper); font-size: .8rem; padding: 6px 10px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -120%); z-index: 2; }
+    .legend { display: flex; align-items: center; gap: 10px; font-size: .8rem; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
+    .legend-bar { width: 160px; height: 10px; border-radius: 5px; }
+    .player { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }      /* A 와 B 는 휴대폰에서도 나란히 (위아래로 쌓이면 한눈에 못 본다) */
+    .stage { background: var(--ink); border-radius: 14px; padding: 12px 14px 10px; color: var(--paper); }
+    .stage canvas { width: 100%; height: 300px; display: block; }
+    .stage-title { display: flex; justify-content: space-between; font-size: .85rem; color: #B9C0D4; }
+    .stage-title b { color: var(--paper); font-family: var(--mono); font-weight: 500; }
+    .player-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; }
+    .player-bar input[type=range] { flex: 1; min-width: 160px; accent-color: var(--accent); }
+    .score-cell { font-family: var(--mono); font-size: .85rem; text-align: right; }
+    table.t tbody tr.inrun td:first-child { box-shadow: inset 4px 0 0 var(--geo); }
+
+    /* ───── 찾기 ───── */
+    .result { display: grid; grid-template-columns: 44px 1.4fr 2fr auto; gap: 16px; align-items: center; padding: 14px 16px; border-bottom: 1px solid #E7E1D2; }
+    .result:last-child { border-bottom: 0; }
+    .result .rank { font-family: var(--mono); font-weight: 700; font-size: 1.1rem; color: var(--soft); text-align: center; }
+    .result.top .rank { color: var(--accent); }
+    .result .who { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .result .who .id { font-size: .9rem; font-weight: 500; line-height: 1.35; }
+    .sbar { position: relative; height: 14px; background: var(--paper2); border-radius: 7px; }
+    .sbar-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; background: var(--accent); }
+    .sbar-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); opacity: .55; }
+    .sbar-meta { display: flex; justify-content: space-between; font-size: .78rem; color: var(--muted); margin-top: 4px; gap: 8px; }
+    @media (max-width: 760px) { .result { grid-template-columns: 32px 1fr; } .result .sbar-wrap, .result .act { grid-column: 2; } }
+
+    /* ───── 올리기 ───── */
+    .drop { border: 2px dashed #C9C1AD; border-radius: 16px; padding: 36px 20px; text-align: center; background: #fff; cursor: pointer; transition: border-color .2s, background .2s; }
+    .drop.over { border-color: var(--accent); background: #FFF6F1; }
+    .drop b { font-size: 1.1rem; }
+    .progress { height: 8px; background: var(--paper2); border-radius: 4px; overflow: hidden; margin-top: 12px; }
+    .progress > div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+    .guide li { margin: 6px 0; }
+
+    /* ───── 연구 ───── */
+    .research-top { grid-template-columns: 5fr 7fr; }
+    @media (max-width: 1000px) { .research-top { grid-template-columns: 1fr; } }
+    .chart-box { position: relative; height: 260px; }
+    .bar { height: 10px; background: var(--paper2); border-radius: 5px; overflow: hidden; margin: 12px 0 6px; }
+    .bar > div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+
+    /* ───── 2026-12-25 개편: 답 먼저 (결과 문장 → 나란히 보기 → 어디 → 얼마나 드문가 → 접어 둔 자세한 것) ───── */
+    .stat-num, .sbar-meta b, .mono { font-variant-numeric: tabular-nums; }
+    .block { margin-top: 24px; scroll-margin-top: 76px; }          /* 위에 붙은 머리띠(60px)에 가리지 않게 */
+    @media (min-width: 900px) { #c-controls > .controls label.field { flex: 1; min-width: 0; } #c-controls > .controls select.wide { width: 100%; min-width: 0; font-size: .88rem; } }
+    .block-head { margin: 0 0 12px; }
+    .block-head p { margin-top: 4px; }
+    #c-results.stale { opacity: .45; pointer-events: none; }        /* 새로 계산하는 동안 옛 결과는 흐리게 */
+    .pairline { font-size: .9rem; color: var(--muted); display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0 16px; }
+    .pairline b { color: var(--ink); font-family: var(--mono); font-weight: 700; }
+    .fact { display: grid; grid-template-columns: 30px 1fr; gap: 4px 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+    .fact .mark { width: 22px; height: 22px; border-radius: 50%; margin-top: 4px; }
+    .fact .mark.where { background: var(--geo); } .fact .mark.rare { background: var(--soft); box-shadow: inset 0 0 0 6px #FBF9F4, 0 0 0 2px var(--soft); }
+    .fact h3 { font-size: 1.5rem; line-height: 1.25; letter-spacing: -.3px; text-wrap: balance; }
+    .fact p { color: var(--muted); font-size: .92rem; margin-top: 4px; max-width: 760px; }
+    @media (max-width: 620px) { .fact h3 { font-size: 1.22rem; } .fact { grid-template-columns: 1fr; } .fact .mark { display: none; } .card { padding: 20px; } }
+    .limit { font-size: .88rem; color: var(--muted); margin-top: 14px; }
+
+    .watch { display: grid; grid-template-columns: 1.15fr 1fr; gap: 24px; align-items: start; }
+    .watch > * { min-width: 0; }
+    @media (max-width: 900px) { .watch { grid-template-columns: 1fr; } }
+    #strip { width: 100%; display: block; cursor: pointer; border-radius: 10px; }
+    @media (max-width: 620px) { .stage { padding: 10px; } .stage canvas { height: 220px; } .player { gap: 8px; } }
+
+    #band { width: 100%; display: block; cursor: pointer; }
+    .run-list { margin-top: 12px; border-top: 1px solid var(--line); }
+    .run-row { display: grid; grid-template-columns: 28px 130px 130px 58px 1fr auto; gap: 12px; align-items: center; width: 100%; padding: 10px 8px; font: inherit; font-size: .92rem;
+               text-align: left; color: var(--ink); background: none; border: 0; border-bottom: 1px solid #E7E1D2; cursor: pointer; }
+    .run-row:hover { background: #F1ECE0; }
+    .run-row.on { background: #E3ECF8; }
+    .run-row .n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-size: .78rem; font-weight: 700; background: #C9D7EC; color: var(--ink); }
+    .run-row.long .n { background: var(--geo); color: #fff; }
+    .run-row .len { font-family: var(--mono); font-weight: 700; }
+    .run-row .play { color: var(--accent); font-weight: 700; white-space: nowrap; }
+    @media (max-width: 760px) {
+      .run-row { grid-template-columns: 28px 1fr 1fr auto; row-gap: 2px; }
+      .run-row .tag { grid-column: 2 / -1; } .run-row .play { display: none; }
+      .run-row { padding: 10px 4px; column-gap: 8px; } .run-row .mono { font-size: .8rem; white-space: nowrap; }
+    }
+
+    .plot { width: 100%; display: block; }
+    .full-name { display: none; }
+    @media (max-width: 620px) { .full-name { display: block; font-size: .8rem; color: var(--ink); } }      /* 휴대폰에서는 드롭다운 글자가 잘려 A 와 B 가 똑같아 보인다 */
+    .plot-key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .82rem; color: var(--muted); margin-top: 6px; }
+    .swatch { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+    .reading { margin-top: 10px; }
+    .fine { font-size: .84rem; color: var(--muted); margin-top: 8px; }
+
+    details.fold { border: 1px solid var(--line); border-radius: 16px; background: #FBF9F4; margin-top: 12px; }
+    details.fold > summary { list-style: none; cursor: pointer; min-height: 48px; padding: 12px 20px; display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 700; font-size: 1.05rem; }
+    details.fold > summary::-webkit-details-marker { display: none; }
+    details.fold > summary::before { content: "▸"; color: var(--accent); transition: transform .15s; }
+    details.fold[open] > summary::before { transform: rotate(90deg); }
+    details.fold > .in { padding: 4px 20px 20px; }
+    details.quiet > summary { cursor: pointer; font-size: .9rem; color: var(--muted); min-height: 32px; }
+
+    /* 첫 화면 */
+    .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .duo canvas { width: 100%; height: 320px; display: block; }
+    .duo span { display: block; text-align: center; font-family: var(--mono); font-size: .8rem; color: #B9C0D4; }
+    @media (max-width: 860px) { .duo canvas { height: 220px; } }
+    .hero .switch { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+    .hero .chip { background: transparent; color: #B9C0D4; border-color: #46506F; min-height: 36px; }
+    .hero .chip.on { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+    .hero-cap { color: #B9C0D4; font-size: .9rem; min-height: 4.6em; }
+    .hero-cap small { display: block; color: var(--soft); margin-top: 4px; }
+    .glance { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+    @media (max-width: 900px) { .glance { grid-template-columns: 1fr; } }
+    .glance-stats { display: grid; gap: 16px; align-content: space-between; }
+    .glance-stats .stat-num { color: var(--ink); font-size: 1.7rem; }
+    .ing { display: grid; grid-template-columns: minmax(150px, 1.25fr) 1.5fr 48px; gap: 6px 12px; align-items: center; margin-top: 12px; font-size: .9rem; }
+    .ing .track { position: relative; height: 14px; border-radius: 4px; background: var(--paper2); }
+    .ing .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: #9DB4DA; }
+    .ing .fill.order { background: var(--geo); } .ing b { font-family: var(--mono); text-align: right; }
+    ul.plain { margin: 10px 0 0; padding-left: 20px; } ul.plain li { margin: 6px 0; }
+
+    /* 내 안무 확인: 칸 두 개 */
+    .slots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; }
+    @media (max-width: 820px) { .slots { grid-template-columns: 1fr; } }
+    .slot h3 { display: flex; gap: 8px; align-items: baseline; margin-bottom: 12px; }
+    .slot .drop { padding: 30px 16px; }
+    .slot select, .slot input[type=text], .slot input[type=url] { width: 100%; }
+    .slot .field { margin-top: 12px; }
+    .slot .stage canvas { height: 210px; }
+    .slot .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+    .go { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 20px 0 8px; }
+    .go .btn { padding: 14px 24px; font-size: 1.05rem; }
+
+    .result .rank { color: var(--muted); }
+    @media (max-width: 760px) { .btn.small { min-height: 40px; } }
+    :focus-visible { outline: 3px solid var(--accent-light); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .status.busy::before { animation: none; } }
+
+    /* ───── 인쇄 = 근거 보고서 (라이브러리 없이 브라우저의 "PDF 로 저장") ───── */
+    .print-only { display: none; }
+    @media print {
+      @page { margin: 14mm; }
+      body { background: #fff; font-size: 10pt; }
+      .block-head, h3 { break-after: avoid; } .limits li { font-size: 9.5pt; margin: 3px 0 !important; break-inside: avoid; }
+      header, footer, .no-print, #c-controls, #c-watch, details.fold, .run-row .play, details.quiet > summary { display: none !important; }
+      .print-only { display: block; }
+      main.wrap { padding: 0; max-width: none; }
+      .card { background: #fff; border-color: #bbb; padding: 14px 16px; }
+      .card, .run-row, .pose-print { break-inside: avoid; } .card.splits { break-inside: auto; }
+      .g2.rare { grid-template-columns: 1fr 1fr; }
+      .fact h3 { font-size: 15pt; }
+      .run-row { grid-template-columns: 26px 116px 116px 46px 1fr; padding: 5px 4px; font-size: 9.5pt; } .run-row .tag { grid-column: auto; } .run-row.on { background: none; }
+      canvas { height: auto !important; }                         /* 화면과 폭이 달라져도 그림의 가로세로 비율을 지킨다 */
+      .pose-print canvas { width: 68% !important; display: block; margin: 0 auto; }
+      .fine, .small, .plot-key { font-size: 8.5pt; } .block { margin-top: 14px; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="logo" href="#home"><span class="logo-dot"></span>ChoreoTrace</a>
+    <nav id="nav">
+      <a href="#home" data-tab="home">Overview</a>
+      <a href="#compare" data-tab="compare">Compare</a>
+      <a href="#search" data-tab="search">Search</a>
+      <a href="#upload" data-tab="upload">Check mine</a>
+    </nav>
+    <div class="model-chip" id="model-chip">Model <b>-</b></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ════════════════════════ 소개 (Overview) ════════════════════════ -->
+<section data-page="home">
+  <div class="hero">
+    <div>
+      <p class="eyebrow" style="color:var(--accent-light)">Dance × Tech · Conrad Challenge 2026</p>
+      <h1>See <em>where</em> and <em>why</em><br>two dances match</h1>
+      <p class="sub">Not one number like “73% similar.” ChoreoTrace finds the stretches where two dances follow the same moves in the same order, plays them side by side as skeletons, and shows how many unrelated dances match that closely.</p>
+      <div class="actions">
+        <a class="btn light" href="#compare" id="h-example">See an example comparison</a>
+        <a class="btn ghost" style="color:var(--paper);border-color:#B9C0D4" href="#upload">Check my choreography</a>
+      </div>
+    </div>
+    <div>
+      <div class="duo">
+        <div><canvas id="hero-a" aria-label="Skeleton of the dancer in video A"></canvas><span id="hero-ta">A</span></div>
+        <div><canvas id="hero-b" aria-label="Skeleton of the dancer in video B"></canvas><span id="hero-tb">B</span></div>
+      </div>
+      <p class="hero-cap" id="hero-cap">Starting the comparison engine in your browser. The first visit takes a few seconds longer.</p>
+      <div class="switch"><button class="chip on" data-hero="same">One dance, two performers</button><button class="chip" data-hero="other">Unrelated dances</button></div>
+    </div>
+  </div>
+
+  <div class="section-head"><div><p class="eyebrow">Does it work?</p><h2>Same choreography scores higher. Usually, not always.</h2></div></div>
+  <div class="glance">
+    <div class="card">
+      <p class="small muted" id="g-hist-note">-</p>
+      <canvas class="plot" id="g-hist" aria-label="Two histograms of alignment scores: same-choreography pairs sit to the right of different-choreography pairs, with some overlap"></canvas>
+      <div class="plot-key"><span><i class="swatch" style="background:var(--geo)"></i><span id="g-npos">same choreography</span></span><span><i class="swatch" style="background:var(--soft)"></i><span id="g-nneg">different choreography</span></span></div>
+    </div>
+    <div class="glance-stats">
+      <div class="card stat"><p class="stat-num" id="g-auc">-</p><p class="stat-label" id="g-auc-label">-</p><p class="stat-note" id="g-auc-note">-</p></div>
+      <div class="card stat"><p class="stat-num" id="g-fpr">-</p><p class="stat-label" id="g-fpr-label">-</p><p class="stat-note" id="g-fpr-note">-</p></div>
+      <div class="card stat"><p class="stat-num" id="g-n">-</p><p class="stat-label" id="g-n-label">-</p><p class="stat-note" id="g-n-note">-</p></div>
+    </div>
+  </div>
+
+  <div class="section-head"><div><p class="eyebrow">Why order matters</p><h2>A wave matches everywhere. A sequence does not.</h2></div></div>
+  <div class="grid g2">
+    <div class="card">
+      <p class="muted">Basic moves like a body wave, a bounce or simply standing still show up in almost every dance, so any two videos share a few seconds of them. What makes choreography someone’s work is how the moves are chosen and joined.</p>
+      <p class="muted" style="margin-top:10px">A U.S. appeals court put it this way in <i>Hanagami v. Epic Games</i> (9th Cir. 2023): individual dance movements may not be protected, but their original selection and arrangement may be. The court also said there is no bright line for how much similarity is too much, and that the question does not turn on the mere length of the copied part.</p>
+      <p class="muted" style="margin-top:10px">ChoreoTrace does not answer that legal question. It measures one thing a person can check with their own eyes: where two dances keep the same moves in the same order, and how often unrelated dances do the same. This is background, not legal advice, and other countries’ laws differ.</p>
+    </div>
+    <div class="card">
+      <h3>What separates same from different choreography</h3>
+      <p class="small muted" style="margin-top:4px">ROC-AUC on held-out pairs. 0.50 is a coin flip, 1.00 is perfect.</p>
+      <div class="ing" id="g-ing"></div>
+      <p class="fine" id="g-ing-note"></p>
+    </div>
+  </div>
+
+  <div class="section-head"><div><p class="eyebrow">How it works</p><h2>From video to evidence in four steps</h2></div></div>
+  <div class="grid g4">
+    <div class="card"><p class="step-n">01</p><h3>Pose extraction</h3><p class="muted small">MediaPipe reads 10 frames per second and records 12 joints: shoulders, elbows, wrists, hips, knees, ankles. This happens in your browser. The video is not uploaded.</p></div>
+    <div class="card"><p class="step-n">02</p><h3>Normalization</h3><p class="muted small">The hips become the origin and torso length becomes 1, so height, camera distance and position on screen drop out. Segments danced with the back to the camera are turned to face front.</p></div>
+    <div class="card"><p class="step-n">03</p><h3>Same order</h3><p class="muted small">Both videos are cut into 4-second segments. We slide one along the other to find where they agree best, and list every stretch that stays alike without a break.</p></div>
+    <div class="card"><p class="step-n">04</p><h3>Line-up</h3><p class="muted small">The same test is run on unrelated dances we keep, each cut to the length of B. If many of them match as closely, the match means little.</p></div>
+  </div>
+  <details class="fold"><summary>How each ingredient is computed</summary><div class="in">
+    <div class="grid g3">
+      <div class="feature-card"><h3><span class="dot" style="background:var(--geo)"></span>Movement shape</h3><p class="muted small">A trained Transformer encoder turns each 4-second segment into a 128-number vector, and we measure how closely two vectors point the same way. The default model averages five encoders trained from different random seeds. This is what the alignment score and the matching stretches are built on.</p><p class="formula">cos(embedding A, embedding B)</p></div>
+      <div class="feature-card"><h3><span class="dot" style="background:var(--tim)"></span>Timing</h3><p class="muted small">We find the moments where joint speed peaks, then count how many peaks in the two segments pair up within ±2 frames. A description of a match, not part of the score.</p><p class="formula">2 × matched peaks ÷ all peaks</p></div>
+      <div class="feature-card"><h3><span class="dot" style="background:var(--spa)"></span>Floor path</h3><p class="muted small">We align the paths the hips travel from their starting points and turn the DTW distance into a score. Also a description, not part of the score.</p><p class="formula">exp(−DTW distance ÷ 0.25)</p></div>
+    </div></div></details>
+</section>
+
+<!-- ════════════════════════ 비교 (Compare) ════════════════════════ -->
+<section data-page="compare" hidden>
+  <div class="section-head no-print"><div><p class="eyebrow">Compare</p><h2>Compare two videos</h2><p class="lead">Pick two videos. ChoreoTrace finds the stretches where they follow the same moves in the same order, plays them side by side, and runs the same test on unrelated dances.</p></div></div>
+  <div class="card" id="c-controls">
+    <div class="controls">
+      <label class="field">Video A<select id="c-ref" class="wide"></select><span class="full-name" id="c-ref-full"></span></label>
+      <button class="btn ghost icon" id="c-swap" title="Swap A and B" aria-label="Swap A and B">⇄</button>
+      <label class="field">Video B<select id="c-cand" class="wide"></select><span class="full-name" id="c-cand-full"></span></label>
+      <button class="btn" id="c-run">Compare</button>
+      <span class="badge" id="c-demo-badge" hidden style="background:#FFF1C2;color:#7A4B00;align-self:center">Demo transform ON, not a real comparison · <a href="#" id="c-demo-off" onclick="return false">turn off</a></span>
+    </div>
+    <p class="small muted" style="margin-top:10px">A is usually your own dance or the earlier work. B is the video you are checking.</p>
+    <div style="margin-top:14px" class="chips">
+      <span class="small muted" style="align-self:center">Try an example:</span>
+      <button class="chip" data-example="same">One dance, two performers</button>
+      <button class="chip" data-example="other">Unrelated dances</button>
+    </div>
+    <details class="quiet" id="c-part" style="margin-top:12px"><summary>Compare only part of each video</summary>
+      <div class="range-row" style="border-top:0;padding-top:4px;margin-top:0">
+        <label class="field">A: from<span class="pair"><input id="c-ref-from" class="time" type="text" placeholder="0:00" inputmode="numeric" aria-label="A range start (m:ss)"> to
+          <input id="c-ref-to" class="time" type="text" placeholder="end" inputmode="numeric" aria-label="A range end (m:ss)"></span></label>
+        <label class="field">B: from<span class="pair"><input id="c-cand-from" class="time" type="text" placeholder="0:00" inputmode="numeric" aria-label="B range start (m:ss)"> to
+          <input id="c-cand-to" class="time" type="text" placeholder="end" inputmode="numeric" aria-label="B range end (m:ss)"></span></label>
+        <button class="btn ghost small" id="c-range-clear" type="button">Whole videos</button>
+        <p class="small muted" style="flex-basis:100%;margin:0">Type times as m:ss (0:42 to 1:15), at least 4 seconds each. Short parts match by chance more easily, so the dances in the line-up are cut to the same length as B. Results keep the original video times.</p>
+      </div></details>
+    <details class="quiet"><summary>Advanced options</summary>
+      <div class="controls" style="margin-top:8px">
+        <label class="field">Movement shape computed by<select id="c-model"></select></label>
+        <label class="check"><input id="c-mirror" type="checkbox" checked> Count mirrored moves as the same</label>
+      </div>
+      <p class="small muted" style="margin-top:14px">Demo: turn B into a fake cover to see how the comparison reacts (never used in evaluation).</p>
+      <div class="controls" style="margin-top:6px">
+        <label class="check"><input id="c-demo-mirror" type="checkbox"> Mirror B</label>
+        <label class="field">B speed<input id="c-demo-speed" type="number" value="1.0" step="0.05" min="0.5" max="2"></label>
+        <button class="chip" data-example="demo" style="margin-bottom:4px">One video against itself, mirrored and 1.1× faster</button>
+      </div></details>
+    <p class="status" id="c-status" role="status"></p>
+  </div>
+
+  <div class="card block" id="c-empty"><p class="muted">Pick two videos and press Compare, or try an example above.</p></div>
+
+  <div id="c-results" hidden>
+    <div class="print-only">
+      <h2>ChoreoTrace comparison report</h2>
+      <p class="small muted" id="pr-when"></p>
+      <table class="t" id="pr-table" style="margin:10px 0"></table>
+      <div class="callout" style="margin-bottom:12px"><b>What this report is.</b> It lists the seconds where two videos follow the same moves in the same order, and shows how many unrelated dances match that closely. It is meant to help a person look at the right seconds. It does not say whether choreography was copied, and it is not legal advice.</div>
+    </div>
+
+    <!-- R1 결과: 어디(닮은 구간) · 얼마나 드문가(나란히 세우기). 둘을 하나의 결론으로 합치지 않는다 -->
+    <div class="card block" id="v-card">
+      <p class="eyebrow">Result</p>
+      <div class="pairline" id="v-pair"></div>
+      <div class="fact"><span class="mark where" aria-hidden="true"></span><div><h3 id="v-where"></h3><p id="v-where-sub"></p></div></div>
+      <div class="fact"><span class="mark rare" aria-hidden="true"></span><div><h3 id="v-rare"></h3><p id="v-rare-sub"></p></div></div>
+      <div class="callout" id="v-behind" hidden style="margin:4px 0 12px"></div>
+      <div class="chips no-print" style="margin-top:8px"><button class="btn" id="v-play">▶ Play the longest stretch</button><button class="btn ghost" id="v-print">Save report (PDF)</button></div>
+      <p class="limit">Evidence for a closer look, not a finding that anything was copied. A short or missing match does not show that nothing was taken.</p>
+    </div>
+    <div class="callout" id="c-link-note" hidden style="margin-top:12px">One of these videos came from a YouTube link. <b>Please don’t publish this result as an accusation.</b> Basic moves match between many dances, and the scores have known error rates.</div>
+
+    <!-- R2 나란히 보기 -->
+    <div class="card block" id="c-watch">
+      <div class="watch">
+        <div>
+          <h3 id="p-title">Side by side</h3>
+          <p class="small muted" id="p-sub" style="margin:2px 0 12px"></p>
+          <canvas id="strip" aria-label="Key poses, evenly spaced through the stretch: A above, B below"></canvas>
+          <p class="fine">Key poses, evenly spaced. Top row A, bottom row B. Click a pose to jump to it.</p>
+        </div>
+        <div>
+          <div class="player">
+            <div class="stage"><div class="stage-title"><span>A</span><b id="p-ref-time">-</b></div><canvas id="p-ref" aria-label="Skeleton of A"></canvas></div>
+            <div class="stage"><div class="stage-title"><span>B</span><b id="p-cand-time">-</b></div><canvas id="p-cand" aria-label="Skeleton of B"></canvas></div>
+          </div>
+          <div class="player-bar">
+            <button class="btn small" id="p-play">❚❚ Pause</button>
+            <input type="range" id="p-scrub" min="0" max="39" value="0" aria-label="Playback position within the stretch">
+            <select id="p-speed" aria-label="Playback speed" style="min-width:76px"><option value="0.5">0.5×</option><option value="1" selected>1×</option></select>
+          </div>
+          <label class="check" style="padding:8px 0 0"><input type="checkbox" id="p-flip"> Mirror B <span class="small muted" id="p-flip-note"></span></label>
+          <div style="margin-top:10px" id="p-scores"></div>
+          <p class="fine"><span id="p-turn-note"></span>Orange limbs are the dancer’s left (the right when B is mirrored). Hips are pinned to the center, so travel across the floor is not shown.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- R3 어디 -->
+    <div class="card block splits">
+      <div class="block-head"><h3>Where they match</h3><p class="small muted">Every stretch of 5 seconds or more where the segments stay alike, in the same order, without a break. Standing still does not count.</p></div>
+      <canvas id="band" aria-hidden="true"></canvas>
+      <div class="plot-key" id="band-key"></div>
+      <div class="run-list" id="r-list"></div>
+      <p class="fine" id="r-note"></p>
+    </div>
+
+    <div class="print-only" id="pr-poses"></div>
+
+    <!-- R4 얼마나 드문가 -->
+    <div class="block">
+      <div class="block-head"><h3 style="font-size:1.3rem">How unusual is this?</h3></div>
+      <div class="grid g2 rare">
+        <div class="card">
+          <p class="small muted">The line-up · alignment score <b class="mono" id="k-score" style="color:var(--ink)">-</b></p>
+          <div class="viz" style="margin-top:8px"><canvas class="plot" id="k-plot" aria-label="Each dot is one unrelated dance; the line is this pair"></canvas><div class="tooltip" id="k-tip" hidden></div></div>
+          <p class="reading" id="k-reading"></p>
+          <p class="fine" id="k-closest"></p>
+          <p class="fine" id="k-tested"></p>
+          <label class="field no-print" id="k-leave" hidden style="margin-top:10px">Is A a cover of one of these? Then leave its other covers out of the line-up<select id="k-leave-pick"></select></label>
+          <details class="quiet" id="k-more" style="margin-top:6px"><summary>What the score is, and how far to trust it</summary><p class="fine" id="k-trust" style="margin-top:4px"></p></details>
+        </div>
+        <div class="card">
+          <p class="small muted">Longest stretch <b class="mono" id="l-sec" style="color:var(--ink)">-</b></p>
+          <canvas class="plot" id="l-plot" style="margin-top:8px" aria-label="Range of longest stretches in same- and different-choreography test pairs, with this pair marked"></canvas>
+          <p class="plot-key" id="l-key">Thick bar: the middle value up to the 95% mark. Thin line: shortest to longest.</p>
+          <p class="reading" id="l-reading"></p>
+          <p class="fine" id="l-note"></p>
+        </div>
+      </div>
+    </div>
+
+    <details class="fold block" id="f-map" open><summary>The whole picture: similarity map</summary><div class="in">
+      <p class="small muted">Rows are A’s time, columns are B’s time, and darker means a closer match. A shared sequence shows up as a diagonal streak. <span id="hm-scale-note"></span> Click a cell to play it.</p>
+      <div class="viz" style="margin-top:12px;max-width:760px"><canvas id="hm-canvas" height="420"></canvas><div class="tooltip" id="hm-tip" hidden></div></div>
+      <div class="legend"><span>Low</span><div class="legend-bar" id="hm-legend"></div><span>High</span><span id="hm-range" class="mono"></span>
+        <span style="display:flex;align-items:center;gap:6px"><span style="width:18px;border-top:3px dashed var(--ink);display:inline-block"></span>Best alignment</span>
+        <span style="display:flex;align-items:center;gap:6px"><span style="width:18px;height:6px;background:var(--geo);display:inline-block;border-radius:3px"></span>Matching stretches</span></div>
+    </div></details>
+
+    <details class="fold" id="f-feat"><summary>What the matched segments look like: shape, timing, floor path</summary><div class="in" style="max-width:720px">
+      <div id="v-features"></div>
+      <p class="fine" id="v-features-note"></p>
+    </div></details>
+
+    <details class="fold" id="f-table"><summary>Evidence Map: every 4-second segment, as a timeline and a table</summary><div class="in">
+      <p class="small muted">Each column is one 4-second segment of A with its closest segment in B. ◆ marks segments that continue in the same order as their neighbors.</p>
+      <div class="viz" style="margin-top:10px"><canvas id="tl-canvas" height="150"></canvas><div class="tooltip" id="tl-tip" hidden></div></div>
+      <div class="controls" style="margin:18px 0 10px">
+        <label class="field">Sort<select id="t-sort"><option value="time">By A’s time</option><option value="overall">By combined score</option></select></label>
+        <label class="check"><input type="checkbox" id="t-diag"> ◆ rows only</label>
+      </div>
+      <div class="table-box"><table class="t" id="c-table"><thead></thead><tbody></tbody></table></div>
+      <p class="fine">A blue bar at the left edge marks rows inside a matching stretch. Scores run from 0 (nothing alike) to 1 (identical). Combined = 0.5 × shape + 0.25 × timing + 0.25 × floor path; it picks the closest segment in this table and is not the alignment score. Rarity: how uncommon this segment’s movement is among our stored videos. With so few videos most segments come out near 0, and it is not used in any score.</p>
+    </div></details>
+
+    <details class="fold" id="f-tech"><summary>Technical summary and download</summary><div class="in" style="max-width:720px">
+      <div id="v-kv"></div>
+      <button class="btn ghost small" id="t-download" style="margin-top:14px">Download JSON</button>
+    </div></details>
+
+    <div class="print-only">
+      <h3 style="margin:18px 0 0">What this cannot tell you</h3>
+      <ul class="plain limits"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════ 찾기 (Search) ════════════════════════ -->
+<section data-page="search" hidden>
+  <div class="section-head"><div><p class="eyebrow">Search</p><h2>Find similar videos</h2><p class="lead">Pick one video and compare it with every stored dance cover. Those that follow the same moves in the same order come first. Stored covers are listed by song only: this public site does not hold their skeletons, so they cannot be played.</p></div></div>
+  <div class="card">
+    <div class="controls">
+      <label class="field">Video to search for<select id="s-query" class="wide"></select></label>
+      <label class="field">Show<select id="s-top"><option value="10">Top 10</option><option value="20" selected>Top 20</option><option value="0">All</option></select></label>
+      <label class="check"><input id="s-mirror" type="checkbox" checked> Include mirrored moves</label>
+      <button class="btn" id="s-run">Search</button>
+    </div>
+    <p class="status" id="s-status"></p>
+  </div>
+  <div id="s-results" hidden>
+    <div class="callout info" style="margin-top:20px" id="s-summary"></div>
+    <div class="card" style="margin-top:16px;padding:6px 8px" id="s-list"></div>
+    <p class="note">The score is the same alignment score as on the Compare tab. The vertical lines on each bar are the medians for different-choreography pairs (left) and same-choreography pairs (right) in our test.</p>
+  </div>
+</section>
+
+<!-- ════════════════════════ 올리기 (Upload) ════════════════════════ -->
+<section data-page="upload" hidden>
+  <div class="section-head"><div><p class="eyebrow">For choreographers</p><h2>Check my choreography</h2><p class="lead">Compare a video of your dance with another video. You get the stretches that match, side by side, and how many unrelated dances match that closely. Everything runs in your browser: your video is not uploaded anywhere.</p></div></div>
+  <div class="slots">
+    <div class="card slot" id="slot-mine"></div>
+    <div class="card slot" id="slot-other"></div>
+  </div>
+  <div class="go"><button class="btn" id="l-compare" disabled>Compare these two</button><span class="small muted" id="l-compare-note">Add both videos first.</span></div>
+
+  <details class="fold"><summary>Filming guide</summary><div class="in">
+    <ul class="guide muted small" style="padding-left:18px;margin:0">
+      <li><b>One dancer</b> in frame. Someone walking past in the background can be tracked by mistake.</li>
+      <li>Keep the <b>whole body</b>, head to feet, in frame from start to finish.</li>
+      <li>Use a <b>fixed camera</b> on a tripod. The fewer zooms, pans and cuts, the better.</li>
+      <li>Dance at the <b>original tempo</b>. Slowed-down practice runs are not matched.</li>
+      <li>Mirrored (left–right flipped) dancing is fine. Comparisons check the flipped version too.</li>
+      <li>Film from the <b>front</b> if you can. From behind, the body hides the hands, so their positions are partly guesses.</li>
+    </ul></div></details>
+  <details class="fold" id="u-files"><summary><span>Added in this tab (<span id="u-count">0</span>)</span></summary><div class="in">
+    <p class="status" id="u-status" style="margin:0"></p>
+    <div class="scroll"><table class="t" id="u-table"><thead><tr><th>Name</th><th class="num">Length</th><th>Tracking check</th><th></th></tr></thead><tbody></tbody></table></div></div></details>
+  <div class="callout info" style="margin-top:16px"><b>Privacy and copyright.</b> Your video and its joint positions stay in this browser tab and are gone when you close or reload it. Only add a video you recorded or may use. The stored dances are kept as numbers that describe movement, without skeletons, video or links.</div>
+</section>
+
+</main>
+
+<footer><div class="wrap">ChoreoTrace research prototype · runs in your browser, nothing is uploaded · sample dances are computer-made · tested mainly on covers of JENNIE “like JENNIE” and IVE “REBEL HEART” · reference implementation for a Conrad Challenge 2026 student team</div></footer>
+
+<script src="engine.js"></script>
+<script>
+// ═════════════════════════════ 공통 도구 ═════════════════════════════
+const $ = (id) => document.getElementById(id);
+const WINDOW = 40;   // 창 하나 = 40프레임 (4초, 10fps). 서버의 choreotrace.WINDOW_FRAMES 와 같다
+
+//: 라벨을 사람이 읽는 이름으로 (data_protocol.md 3절의 곡 정의)
+const LABEL_NAMES = {
+  songA_original: "like JENNIE · original choreography", songA_other: "like JENNIE · other choreographies",
+  songB_original: "REBEL HEART · original choreography", songB_other: "REBEL HEART · other choreographies",
+  other: "Other songs", uploads: "Added in this tab", samples: "Sample dances (computer-made)",
+};
+const labelName = (l) => LABEL_NAMES[l] || l;
+
+/** 서버 호출. body 가 있으면 POST(JSON). 오류면 서버의 detail 문구로 예외를 던진다. */
+async function api(path, body, method) {
+  const opt = body !== undefined ? { method: method || "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+                                 : { method: method || "GET" };
+  const res = await fetch(path, opt);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const d = data.detail;
+    throw new Error(typeof d === "string" ? d : d ? JSON.stringify(d) : res.statusText);
+  }
+  return data;
+}
+const fmt = (x, d = 3) => (x === null || x === undefined || Number.isNaN(x)) ? "-" : Number(x).toFixed(d);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function mmss(sec) { sec = Math.max(0, sec); const m = Math.floor(sec / 60), s = Math.floor(sec % 60); return `${m}:${String(s).padStart(2, "0")}`; }
+const span = (start, fps = 10) => `${mmss(start / fps)}–${mmss((start + WINDOW) / fps)}`;
+
+function setStatus(id, text, kind) {
+  const el = $(id);
+  el.textContent = text || "";
+  el.classList.toggle("error", kind === "error");
+  el.classList.toggle("busy", kind === "busy");
+}
+
+/** 점수 → 색 (밝은 종이색 → 주황 → 진한 적갈색). 히트맵·표·타임라인이 같은 색표를 쓴다 */
+const HEAT_STOPS = [[246, 243, 236], [243, 201, 168], [224, 122, 63], [194, 61, 20], [94, 26, 8]];
+function heatRGB(t) {
+  t = Math.max(0, Math.min(1, t)) * (HEAT_STOPS.length - 1);
+  const i = Math.min(HEAT_STOPS.length - 2, Math.floor(t)), f = t - i, a = HEAT_STOPS[i], b = HEAT_STOPS[i + 1];
+  return [0, 1, 2].map((k) => Math.round(a[k] + (b[k] - a[k]) * f));
+}
+const heatCSS = (t) => `rgb(${heatRGB(t).join(",")})`;
+const heatText = (t) => (t > 0.55 ? "#fff" : "var(--ink)");
+//: 표·타임라인의 점수 눈금. 실제 점수는 대부분 0.5~0.9 라서 0~1 로 칠하면 모든 칸이 진해진다 → 0.4~1.0 을 늘려 쓴다
+const SCORE_LO = 0.4;
+const scoreT = (v) => (v - SCORE_LO) / (1 - SCORE_LO);
+
+/** 캔버스를 화면 크기 × 기기 픽셀 비율로 맞춘다 (흐릿하지 않게). 그리기 좌표는 CSS 픽셀 */
+function fitCanvas(canvas, cssHeight) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth || canvas.parentElement.clientWidth;
+  const h = cssHeight || canvas.clientHeight || 300;
+  canvas.style.height = h + "px";
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+
+// ═════════════════════════════ 탭 전환 ═════════════════════════════
+const loaded = {};   // 탭마다 처음 열 때 한 번만 불러올 것
+function showTab() {
+  const tab = (location.hash || "#home").slice(1);
+  const valid = ["home", "compare", "search", "upload"].includes(tab) ? tab : "home";
+  document.querySelectorAll("[data-page]").forEach((s) => (s.hidden = s.dataset.page !== valid));
+  document.querySelectorAll("#nav a").forEach((a) => a.classList.toggle("active", a.dataset.tab === valid));
+  if (valid === "research" && !loaded.research && DATA && MODELS) { loaded.research = true; loadResearch(); }
+  if (valid === "upload" && DATA) loadUploads();
+  if (valid === "compare" && DATA && MODELS && !autoRan) runCompare(false);       // 비교 탭을 처음 열면 예시를 한 번 돌려 둔다
+  window.scrollTo({ top: 0 });
+  requestAnimationFrame(() => { redrawAll(); });
+}
+window.addEventListener("hashchange", showTab);
+/** 보이는 캔버스를 모두 다시 그린다 (탭이 바뀌거나 창 크기가 달라졌을 때. 숨은 캔버스는 각 함수가 건너뛴다) */
+function redrawAll() {
+  resizeStages(); drawHist(); drawExpChart();
+  if (C) { drawBand(); drawControls(); drawLengths(); drawHeatmap(); drawTimeline(); if (SHOW && $("strip").offsetParent) drawStrip($("strip"), SHOW); }
+}
+
+// ═════════════════════════════ 뼈대 그리기 · 재생 ═════════════════════════════
+//  좌표는 서버가 정규화한 것: 엉덩이 중심이 (0,0), 몸통 길이가 1, y 는 아래가 + (화면 좌표와 같다).
+//  관절 번호 0~11 은 choreotrace.JOINT_NAMES 순서. 짝수 = 왼쪽, 홀수 = 오른쪽.
+let EDGES = [[0, 1], [0, 2], [2, 4], [1, 3], [3, 5], [0, 6], [1, 7], [6, 7], [6, 8], [8, 10], [7, 9], [9, 11]];
+
+//: 뼈대를 그리는 색 두 벌: 남색 바탕(재생기)과 밝은 바탕(정지 자세 띠·인쇄)
+const ON_DARK = { left: "#FF8A5C", right: "#F6F3EC", body: "#8F97AD" }, ON_PAPER = { left: "#C23D14", right: "#151B2E", body: "#8F97AD" };
+/** 좌우를 뒤집은 자세: x 부호를 바꾸고 왼쪽 관절과 오른쪽 관절 번호를 맞바꾼다 (짝수 ↔ 홀수, normalize.mirror 와 같은 규칙) */
+const mirrored = (pts) => pts.map((_, k) => [-pts[k ^ 1][0], pts[k ^ 1][1]]);
+/** 뒤에서 본 자세를 앞에서 본 것처럼: 화면 좌우만 바꾸고 왼팔은 그대로 왼팔 (normalize.face_front 와 같은 규칙) */
+const turned = (pts) => pts.map(([x, y]) => [-x, y]);
+/** 보여 줄 자세: 필요하면 앞으로 돌리고, 그다음 거울로 뒤집는다 */
+const posed = (pts, turn, mirror) => { const front = turn ? turned(pts) : pts; return mirror ? mirrored(front) : front; };
+
+/** 뼈대 하나를 ctx 의 상자 (x, y, w, h) 안에 그린다. 재생기와 정지 자세 띠가 같이 쓴다 */
+function drawSkeleton(ctx, pts, { x, y, w, h }, colors, lw) {
+  const s = h / 4.6, ox = x + w / 2, oy = y + h * 0.40;
+  const P = pts.map(([px, py]) => [ox + px * s, oy + py * s]);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (const [a, b] of EDGES) {
+    const left = a % 2 === 0 && b % 2 === 0, right = a % 2 === 1 && b % 2 === 1;
+    ctx.strokeStyle = left ? colors.left : right ? colors.right : colors.body;
+    ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.moveTo(...P[a]); ctx.lineTo(...P[b]); ctx.stroke();
+  }
+  // 머리: 어깨 가운데에서 몸통 방향으로 조금 위
+  const sm = [(P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2], hm = [(P[6][0] + P[7][0]) / 2, (P[6][1] + P[7][1]) / 2];
+  const ux = sm[0] - hm[0], uy = sm[1] - hm[1], len = Math.hypot(ux, uy) || 1;
+  ctx.strokeStyle = colors.body; ctx.lineWidth = lw * 0.8;
+  ctx.beginPath(); ctx.arc(sm[0] + (ux / len) * s * 0.42, sm[1] + (uy / len) * s * 0.42, s * 0.2, 0, Math.PI * 2); ctx.stroke();
+  for (let k = 0; k < 12; k++) {
+    ctx.fillStyle = k % 2 === 0 ? colors.left : colors.right;
+    ctx.beginPath(); ctx.arc(P[k][0], P[k][1], lw * 0.9, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function drawFigure(canvas, pts, opt = {}) {
+  const dpr = window.devicePixelRatio || 1;
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width / dpr, h = canvas.height / dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  // 바닥선 — 뼈대가 엉덩이에 고정돼 있음을 보여 준다
+  ctx.strokeStyle = "rgba(185,192,212,.18)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(w * 0.15, h * 0.9); ctx.lineTo(w * 0.85, h * 0.9); ctx.stroke();
+  if (pts) drawSkeleton(ctx, posed(pts, opt.turn, opt.mirror), { x: 0, y: 0, w, h }, ON_DARK, Math.max(2.5, h / 70));
+}
+
+/** 이 구간에서 등을 보이고 추나: 왼어깨(0)가 오른어깨(1)보다 화면 왼쪽에 있으면 뒤에서 본 것이다 */
+function filmedFromBehind(frames, start, len) {
+  let sum = 0;
+  for (let f = start; f < Math.min(frames.length, start + len); f++) sum += frames[f][0][0] - frames[f][1][0];
+  return sum < 0;
+}
+/**
+ * A 와 B 를 나란히 놓을 때 어떻게 그릴까 (보여 주기용. 점수와는 무관하다) → {turnA, turnB, flip}
+ *   turn: 한 사람만 등을 보이면 그 사람을 앞에서 본 것처럼 돌린다. 둘 다 등을 보이면 영상 그대로 둔다
+ *   flip: B 를 거울로 뒤집는 편이 A 와 더 닮았나. 구간에서 고르게 뽑은 자세 20개의 관절 거리로 잰다
+ */
+function howToShow(framesA, a0, lenA, framesB, b0, lenB) {
+  const awayA = filmedFromBehind(framesA, a0, lenA), awayB = filmedFromBehind(framesB, b0, lenB);
+  const turnA = awayA && !awayB, turnB = awayB && !awayA;
+  let plain = 0, flipped = 0;
+  for (let k = 0; k < 20; k++) {
+    const fa = framesA[Math.min(framesA.length - 1, a0 + Math.round(k * (lenA - 1) / 19))], fb = framesB[Math.min(framesB.length - 1, b0 + Math.round(k * (lenB - 1) / 19))];
+    if (!fa || !fb) continue;
+    const pa = posed(fa, turnA, false), pb = posed(fb, turnB, false), mb = mirrored(pb);
+    for (let j = 0; j < 12; j++) { plain += Math.hypot(pa[j][0] - pb[j][0], pa[j][1] - pb[j][1]); flipped += Math.hypot(pa[j][0] - mb[j][0], pa[j][1] - mb[j][1]); }
+  }
+  return { turnA, turnB, flip: flipped < plain * 0.9 };      // 10% 넘게 가까울 때만 뒤집는다 (거의 대칭인 동작에서 왔다 갔다 하지 않게)
+}
+
+/**
+ * 재생기(stage): 캔버스 여러 개를 같은 시계로 움직인다.
+ *   views: [{canvas, frames, start, turn, mirror}]  frames 는 영상 전체 좌표, start 부터 length 프레임을 반복 재생
+ * 화면의 모든 재생기는 아래 tick 하나가 requestAnimationFrame 으로 돌린다.
+ */
+const stages = new Set();
+function makeStage(views, length, opts = {}) {
+  const st = { views, length, f: 0, playing: true, speed: 1, onFrame: opts.onFrame, fps: 10 };
+  stages.add(st);
+  views.forEach((v) => fitCanvas(v.canvas, v.canvas.clientHeight || 300));
+  return st;
+}
+function drawStage(st) {
+  const k = Math.floor(st.f);
+  for (const v of st.views) {
+    if (!v.frames || !v.frames.length) { drawFigure(v.canvas, null); continue; }
+    // rate: 이 화면이 한 프레임에 몇 프레임씩 나아가나 (연속 구간 재생에서 cand 가 다른 속도로 췄을 때 맞추려고)
+    const idx = Math.min(v.frames.length - 1, Math.max(0, v.start + Math.floor(k * (v.rate || 1))));
+    drawFigure(v.canvas, v.frames[idx], { turn: v.turn, mirror: v.mirror });
+  }
+  if (st.onFrame) st.onFrame(k);
+}
+let lastTick = null;
+function tick(t) {
+  const dt = lastTick === null ? 0 : Math.min(0.1, (t - lastTick) / 1000);
+  lastTick = t;
+  for (const st of stages) {
+    if (st.playing && st.length > 0) st.f = (st.f + dt * st.fps * st.speed) % st.length;
+    if (!document.hidden && st.views.some((v) => v.canvas.offsetParent !== null)) drawStage(st);
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+function resizeStages() { for (const st of stages) st.views.forEach((v) => v.canvas.offsetParent && fitCanvas(v.canvas, v.canvas.clientHeight || 300)); }
+window.addEventListener("resize", redrawAll);
+
+// ═════════════════════════════ 영상 목록 (모든 탭이 같이 쓴다) ═════════════════════════════
+let DATA = null, MODELS = null;
+
+async function loadData() {
+  DATA = await api("/api/data");
+  $("model-chip").innerHTML = `Model <b>${esc(DATA.model || "none (DTW)")}</b>`;
+  // 드롭다운: 라벨별로 묶는다 (optgroup). 평가용(held-out) 영상에는 ★
+  const groups = {};
+  for (const v of DATA.videos) (groups[v.label] ||= []).push(v);
+  for (const u of DATA.uploads) (groups[u.label] ||= []).push(u);   // uploads(내가 올린 것) · links(유튜브 링크)
+  // 묶음 안은 보이는 이름 순 (같은 노래끼리 모이게)
+  const shown = (v) => v.title || v.name || v.id;
+  Object.values(groups).forEach((list) => list.sort((x, y) => shown(x).localeCompare(shown(y), "en", { numeric: true })));
+  const order = ["uploads", "links", "songA_original", "songA_other", "songB_original", "songB_other", "other"];
+  const keys = [...order.filter((k) => groups[k]), ...Object.keys(groups).filter((k) => !order.includes(k))];
+  const html = keys.map((k) => `<optgroup label="${esc(labelName(k))}">` + groups[k].map((v) =>
+    // 보이는 이름: 영어 제목(data/names.json, 아티스트 – 노래 · 안무 종류 · 부분) → 올린 영상의 이름 → 영상 ID 순
+    `<option value="${esc(v.id)}">${esc(v.title || v.name || v.id)}${v.seconds ? ` · ${mmss(+v.seconds)}` : ""}${v.heldout ? " ★" : ""}</option>`).join("") + "</optgroup>").join("");
+  for (const id of ["c-ref", "c-cand", "s-query"]) {
+    const sel = $(id), keep = sel.value;
+    sel.innerHTML = `<option value="" hidden>Choose…</option>` + html;
+    sel.value = [...sel.options].some((o) => o.value === keep) ? keep : "";       // 고른 영상이 지워졌으면 비워 둔다 (다른 영상으로 몰래 바뀌지 않게)
+  }
+  if (!$("c-ref").dataset.init && DATA.videos.length > 1) { pickExample("same", false); $("c-ref").dataset.init = "1"; }
+  showFullNames();
+  if (C && ![C.request.ref, C.request.cand].every(findVideo)) { C = null; $("c-results").hidden = true; $("c-empty").hidden = false; setStatus("c-status", ""); }     // 지운 영상의 결과는 치운다
+  if (!$("s-query").dataset.init) {
+    const q = DATA.videos.find((v) => v.label === "songA_original" && v.heldout) || DATA.videos[0];
+    if (q) $("s-query").value = q.id;
+    $("s-query").dataset.init = "1";
+  }
+  return DATA;
+}
+/** 휴대폰에서 잘리는 드롭다운 글자를 아래에 한 번 더 온전히 적는다 */
+function showFullNames() { for (const id of ["c-ref", "c-cand"]) $(id + "-full").textContent = $(id).selectedOptions[0]?.value ? $(id).selectedOptions[0].textContent : ""; }
+["c-ref", "c-cand"].forEach((id) => $(id).addEventListener("change", showFullNames));
+const findVideo = (id) => DATA && (DATA.videos.find((v) => v.id === id) || DATA.uploads.find((v) => v.id === id));
+
+let shownActive = null;   // 비교 탭 드롭다운을 마지막으로 맞춘 "활성 모델"
+async function loadModels() {
+  MODELS = await api("/api/models");
+  // 활성 모델이 바뀌었으면 사용자가 고른 값 대신 새 활성 모델로 (바뀌지 않았으면 사용자가 고른 값을 지킨다)
+  const keep = MODELS.active !== shownActive ? null : $("c-model").value;
+  shownActive = MODELS.active;
+  const opts = MODELS.models.filter((m) => !m.error)
+    .map((m) => `<option value="${esc(m.name)}">Trained encoder · ${esc(m.name)}${m.active ? " (active)" : ""}</option>`).join("");
+  $("c-model").innerHTML = opts + ``;
+  $("c-model").value = keep && [...$("c-model").options].some((o) => o.value === keep) ? keep : (MODELS.active || "__dtw");
+  return MODELS;
+}
+
+// ═════════════════════════════ 소개 ═════════════════════════════
+const LIMITS = () => {       // "이 도구가 말해 줄 수 없는 것" — 인쇄 보고서 끝에만 붙는다 (보고서는 다른 사람에게 건네질 수 있어서)
+  const rr = DATA.run_reference, ref = DATA.reference;
+  return [
+    "It does not decide whether choreography was copied, and it is not legal advice.",
+    `It was tested on ${DATA.total} videos: K-pop dance covers, two main songs${ref?.n_queries ? `, ${ref.n_queries} query videos` : ""}. Other dance styles are untested.`,
+    rr ? `Short matches cannot be told apart from common steps: 95% of different-choreography pairs still share a stretch of up to ${rr.neg_p95} s. The disputed part in Hanagami v. Epic Games was four counts long, which is below that line.` : "",
+    "The unrelated dances it compares against are a few dozen covers we happen to keep. Beating all of them is not the same as being unique.",
+    "It needs one dancer, the whole body in frame and a fixed camera. When a dancer is filmed from behind, hidden hands are estimated, so those results are less certain.",
+    "It follows covers danced at 0.85× to 1.15× the original speed. Half-speed tutorials are not matched.",
+    "It sees 12 body joints in 2D. Style, hands, face and musicality are not measured.",
+  ].filter(Boolean);
+};
+
+async function loadHome() {
+  document.querySelectorAll(".limits").forEach((ul) => (ul.innerHTML = LIMITS().map((t) => `<li>${esc(t)}</li>`).join("")));
+  const ref = DATA.reference;          // 이 사이트와 같은 계산으로 잰 시험 결과 (choreotrace.lineup)
+  if (ref) {
+    $("g-auc").textContent = `${(100 * ref.auc).toFixed(0)}%`;
+    $("g-auc-label").textContent = "of the time, a same-choreography pair outranks a different one";
+    $("g-auc-note").textContent = `ROC-AUC ${fmt(ref.auc)}${ref.auc_ci95 ? `, 95% interval ${fmt(ref.auc_ci95[0], 2)}–${fmt(ref.auc_ci95[1], 2)}` : ""} · held-out test · ${ref.source.slice(0, 10)}`;
+    // 다른 안무 쌍의 5% 만 넘는 점수를 기준으로 했을 때 같은 안무 쌍을 얼마나 찾나. 욕심을 내면(90%) 억울한 쌍이 얼마나 느는지도 같이 적는다
+    // 점수 분포(pos·neg)는 choreotrace.lineup 을 돌린 모델에만 있다. 없으면 두 번째 숫자만 적는다
+    const flagged = `${(100 * ref.fpr_at_tpr90).toFixed(0)}%`;
+    $("g-fpr").textContent = ref.pos ? `${(100 * caughtAt5(ref)).toFixed(0)}%` : flagged;
+    $("g-fpr-label").textContent = ref.pos ? "of true matches found when 1 in 20 unrelated pairs would pass too" : "of unrelated pairs also flagged when set to find 9 in 10 true matches";
+    $("g-fpr-note").textContent = (ref.pos ? `To find 9 in 10, it would also flag ${flagged} of unrelated pairs. ` : "") + "So we never call a match from the score alone.";
+    $("g-n").textContent = DATA.segments.toLocaleString("en-US");
+    $("g-n-label").textContent = "four-second dance segments compared in our test";
+    $("g-n-note").textContent = `Taken once a second from ${DATA.total} K-pop dance covers, forming ${ref.n_pos + ref.n_neg} video pairs. Joint positions only.`;
+    $("g-npos").textContent = `${ref.n_pos} same-choreography pairs`; $("g-nneg").textContent = `${ref.n_neg} different-choreography pairs`;
+  }
+  $("g-hist-note").textContent = ref?.pos ? "Alignment score of every test pair. Each row is scaled to its own tallest bar." : "This model has no score distribution yet (run choreotrace.lineup with its checkpoint).";
+  $("g-hist").hidden = !ref?.pos;
+  drawHist();
+  await loadIngredients().catch(() => {});       // 실험 파일이 없어도 첫 화면은 뜬다
+  await showHero("same").catch(() => {});
+}
+
+/** 다른 안무 쌍의 5% 이하만 넘는 점수(문턱)를 넘긴 같은 안무 쌍의 비율. pos·neg 는 오름차순 점수 목록 */
+function caughtAt5(ref) {
+  const allowed = Math.floor(ref.neg.length * 0.05), limit = ref.neg[ref.neg.length - 1 - allowed];
+  return ref.pos.filter((v) => v > limit).length / ref.pos.length;
+}
+
+/** 두 줄짜리 막대그래프: 위 = 같은 안무 쌍, 아래 = 다른 안무 쌍의 점수 분포 */
+function drawHist() {
+  const ref = DATA?.reference, canvas = $("g-hist");
+  if (!ref?.pos || canvas.offsetParent === null) return;
+  const { ctx, w, h } = fitCanvas(canvas, canvas.parentElement.clientWidth > 520 ? 330 : 240), lo = 0.4, hi = 1.0, step = 0.02, n = Math.round((hi - lo) / step);
+  const x = (v) => 8 + (w - 16) * (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo), rowH = (h - 34) / 2;
+  ctx.clearRect(0, 0, w, h);
+  ctx.font = "12px Inter, sans-serif"; ctx.textAlign = "center";
+  [[ref.pos, "#2F5DA8"], [ref.neg, "#8F97AD"]].forEach(([values, color], r) => {
+    const bins = new Array(n).fill(0), base = (r + 1) * rowH + r * 6;
+    values.forEach((v) => bins[Math.max(0, Math.min(n - 1, Math.floor((v - lo) / step + 1e-9)))]++);
+    const top = Math.max(...bins), bw = (w - 16) / n;
+    ctx.fillStyle = color;
+    bins.forEach((c, k) => { const bh = (rowH - 12) * c / top; ctx.fillRect(8 + k * bw + 1, base - bh, bw - 2, bh); });
+    ctx.strokeStyle = "#D9D2C0"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(8, base + .5); ctx.lineTo(w - 8, base + .5); ctx.stroke();
+  });
+  ctx.fillStyle = "#4A5166";
+  for (let v = lo; v <= hi + 1e-9; v += 0.1) ctx.fillText(v.toFixed(1), Math.max(14, Math.min(w - 14, x(v))), h - 6);
+}
+
+/** 재료마다 같은 안무와 다른 안무를 얼마나 가르나: 최근 방법 비교(evaluate.py)의 값을 그대로 읽는다 */
+async function loadIngredients() {
+  if (!EXPS) EXPS = (await api("/api/experiments")).experiments;
+  const last = [...EXPS].reverse().find((e) => e.n_pos > 0 && e.report.aligned_encoder);
+  if (!last) return;
+  const rows = [["Timing of accents, alone", "timing"], ["Floor path, alone", "spatial"], ["Movement shape, any order", "encoder"],
+                ["Joint positions, no learning (DTW)", "dtw"], ["Movement shape, in the same order", "aligned_encoder", true], ["…with timing and floor path added", "aligned_overall_encoder"]];
+  $("g-ing").innerHTML = rows.filter(([, m]) => last.report[m]?.auc != null).map(([name, m, order]) => {
+    const auc = last.report[m].auc;      // 막대는 0.5(찍기)에서 시작한다
+    return `<span>${esc(name)}</span><span class="track"><span class="fill${order ? " order" : ""}" style="width:${Math.max(0, (auc - 0.5) / 0.5 * 100)}%"></span></span><b>${fmt(auc, 2)}</b>`;
+  }).join("");
+  $("g-ing-note").textContent = `Order does the work. Timing and floor path are close to a coin flip on their own, and adding them did not help, so the site scores movement shape in order and uses the other two only to describe a match. ` +
+    `From the ${last.file.slice(0, 10)} method comparison, which samples 12 segments per video.` + (DATA.reference?.same_rule ? ` On every segment, as this site scores, movement shape in order gets ${fmt(DATA.reference.auc, 2)}.` : "");
+}
+
+// ───── 첫 화면의 두 뼈대: 저장된 두 영상에서 찾아낸 가장 긴 구간을 맞춰 재생한다 ─────
+let heroStage = null, heroSeq = 0;
+async function showHero(kind) {
+  const my = ++heroSeq, pair = examplePair(kind);
+  if (!pair) return;
+  const q = new URLSearchParams({ ref: pair[0].id, cand: pair[1].id });
+  const [d, pa, pb] = await Promise.all([api(`/api/runs?${q}`), api(`/api/pose/${encodeURIComponent(pair[0].id)}`), api(`/api/pose/${encodeURIComponent(pair[1].id)}`)]);
+  if (my !== heroSeq) return;              // 그사이 다른 쪽을 눌렀다
+  EDGES = pa.edges;
+  const run = d.runs[0], a0 = run ? run.ref_start_frame : 300, b0 = run ? run.cand_start_frame : 300;       // 닮은 구간이 없으면 둘 다 0:30 부터 8초
+  const lenA = run ? run.ref_end_frame - a0 : 80, lenB = run ? run.cand_end_frame - b0 : 80;
+  const how = howToShow(pa.frames, a0, lenA, pb.frames, b0, lenB);
+  if (heroStage) stages.delete(heroStage);
+  heroStage = makeStage([{ canvas: $("hero-a"), frames: pa.frames, start: a0, turn: how.turnA },
+                         { canvas: $("hero-b"), frames: pb.frames, start: b0, rate: lenB / lenA, turn: how.turnB, mirror: how.flip }], lenA);
+  const times = (s, len) => `${mmss(s / 10)}–${mmss((s + len) / 10)}`;
+  $("hero-ta").textContent = `A ${times(a0, lenA)}`; $("hero-tb").textContent = `B ${times(b0, lenB)}`;
+  const text = kind === "same"
+    ? (run ? `One computer-made sample dance, two performers, the second mirrored and faster. ChoreoTrace found this ${run.seconds.toFixed(0)}-second stretch from joint positions alone.` : "One sample dance, two performers.")
+    : run ? `Two unrelated sample dances. The longest stretch that stays alike lasts ${run.seconds.toFixed(0)} seconds. Any two dances share a few seconds like this.`
+          : "Two unrelated sample dances. ChoreoTrace found no stretch of 5 seconds or more that stays alike.";
+  $("hero-cap").innerHTML = `${esc(text)}<small>A: ${esc(pair[0].title || pair[0].id)}<br>B: ${esc(pair[1].title || pair[1].id)}</small>`;
+}
+document.querySelectorAll("[data-hero]").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-hero]").forEach((x) => x.classList.toggle("on", x === b));
+  showHero(b.dataset.hero).catch(() => {});
+}));
+
+// ═════════════════════════════ 비교 ═════════════════════════════
+let C = null;          // 마지막 비교 결과 (서버 응답 그대로)
+let SEL = null;        // 고른 4초 구간 쌍 {i: A 창 번호, j: B 창 번호}. 닮은 구간을 골랐으면 null
+let RUN = -1;          // 고른 닮은 구간 (C.summary.runs 의 번호). 4초 구간 쌍을 골랐으면 -1
+let player = null;     // 비교 화면의 재생기
+let searchPick = null; // 찾기에서 Compare 를 눌러 온 쌍 {ref, cand, rank, total}
+let leaveOut = null;   // 올린 영상 A 가 저장된 어느 안무의 커버인지 사람이 알려 준 값 (안무 묶음 이름)
+let autoRan = false;   // 비교 탭을 처음 열 때 예시를 한 번 저절로 돌렸나
+
+/** 예시 쌍 고르기 → [A, B]: 공개판은 컴퓨터가 만든 샘플 춤을 쓴다 (web/public/samples.py) */
+function examplePair(kind) {
+  const other = { same: "sample_cover", demo: "sample_original", other: "sample_other" }[kind];
+  return [findVideo("sample_original"), findVideo(other)];
+}
+/** 예시 버튼: 고른 쌍을 드롭다운에 넣고 비교한다 */
+function pickExample(kind, run = true) {
+  const pair = examplePair(kind);
+  $("c-demo-mirror").checked = kind === "demo"; $("c-demo-speed").value = kind === "demo" ? "1.1" : "1.0";
+  if (!pair) { if (run) setStatus("c-status", "The dataset has no videos for this example.", "error"); return; }
+  $("c-ref").value = pair[0].id; $("c-cand").value = pair[1].id;
+  clearRanges(); updateDemoBadge(); showFullNames();
+  if (run) runCompare();
+}
+document.querySelectorAll("[data-example]").forEach((b) => b.addEventListener("click", () => pickExample(b.dataset.example)));
+$("h-example").addEventListener("click", () => { if (DATA && MODELS) pickExample("same"); });
+
+/** 시연 옵션(가짜 커버 만들기)은 사람이 영상을 바꾸면 끈다 — 모르고 켜진 채로 비교하면 점수가 부풀기 때문 */
+function resetDemo() { $("c-demo-mirror").checked = false; $("c-demo-speed").value = "1.0"; updateDemoBadge(); }
+
+// ───── 비교할 시간 범위 (A·B 각각, 비우면 영상 전체) ─────
+const RANGE_IDS = { ref: ["c-ref-from", "c-ref-to"], cand: ["c-cand-from", "c-cand-to"] };
+/** "1:15" · "75" · "1:15.5" → 초. 빈칸이면 null, 잘못 쓰면 NaN */
+function parseTime(text) {
+  text = text.trim();
+  if (!text) return null;
+  const m = text.match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/);
+  if (!m) return NaN;
+  return (m[1] ? +m[1] * 60 : 0) + +m[2];
+}
+/** 입력 두 칸 → [시작 초, 끝 초] 또는 null(영상 전체). 잘못된 입력은 오류 문장을 던진다 */
+function readRange(which, label) {
+  const [a, b] = RANGE_IDS[which].map((id) => parseTime($(id).value));
+  if (a === null && b === null) return null;
+  if (Number.isNaN(a) || Number.isNaN(b)) throw new Error(`${label}: type times as m:ss, like 0:42.`);
+  const from = a ?? 0, to = b ?? 1e6;          // 끝을 비우면 영상 끝까지 (서버가 영상 길이로 줄인다)
+  if (to - from < 4) throw new Error(`${label}: the range must be at least 4 seconds long.`);
+  return [from, to];
+}
+function clearRanges() { Object.values(RANGE_IDS).flat().forEach((id) => ($(id).value = "")); }
+$("c-range-clear").addEventListener("click", clearRanges);
+$("c-ref").addEventListener("change", () => RANGE_IDS.ref.forEach((id) => ($(id).value = "")));     // 영상이 바뀌면 그 영상의 범위는 의미가 없다
+$("c-cand").addEventListener("change", () => RANGE_IDS.cand.forEach((id) => ($(id).value = "")));
+function demoOn() { return $("c-demo-mirror").checked || (+$("c-demo-speed").value || 1) !== 1; }
+function updateDemoBadge() { $("c-demo-badge").hidden = !demoOn(); }
+["c-ref", "c-cand"].forEach((id) => $(id).addEventListener("change", resetDemo));
+["c-demo-mirror", "c-demo-speed"].forEach((id) => $(id).addEventListener("input", updateDemoBadge));
+$("c-demo-off").addEventListener("click", resetDemo);
+$("c-swap").addEventListener("click", () => {
+  const r = $("c-ref").value; $("c-ref").value = $("c-cand").value; $("c-cand").value = r;
+  showFullNames();
+  RANGE_IDS.ref.forEach((id, k) => { const other = $(RANGE_IDS.cand[k]), v = $(id).value; $(id).value = other.value; other.value = v; });   // 범위도 영상과 함께 바꾼다
+  resetDemo();
+});
+$("c-run").addEventListener("click", () => runCompare());
+
+let compareSeq = 0;   // 비교 요청 번호 — 늦게 도착한 옛 응답은 버린다
+function setComparing(on) {
+  $("c-run").disabled = on;
+  document.querySelectorAll("[data-example]").forEach((b) => (b.disabled = on));
+  $("c-results").classList.toggle("stale", on);
+}
+/** scroll: 사람이 버튼을 눌렀을 때만 끝나고 결과로 내려간다 (탭을 처음 열 때 저절로 도는 예시는 그대로 둔다) */
+async function runCompare(scroll = true) {
+  autoRan = true;
+  if (!$("c-ref").value || !$("c-cand").value) { setStatus("c-status", "Choose a video for both A and B first.", "error"); return; }
+  if ($("c-ref").value === $("c-cand").value && !demoOn()) { setStatus("c-status", "A and B are the same video, so they would match perfectly. Choose two different videos.", "error"); return; }
+  let ref_range, cand_range;
+  try { ref_range = readRange("ref", "A"); cand_range = readRange("cand", "B"); }
+  catch (e) { setStatus("c-status", e.message, "error"); return; }
+  const my = ++compareSeq;
+  const model = $("c-model").value;
+  const body = {
+    ref: $("c-ref").value, cand: $("c-cand").value, use_mirror: $("c-mirror").checked,
+    geometry: model === "__dtw" ? "dtw" : "auto", model: model === "__dtw" ? null : model,
+    demo_transform: { mirror: $("c-demo-mirror").checked, speed: +$("c-demo-speed").value || 1 },
+    ref_range, cand_range, leave_out: leaveOut || null,
+  };
+  if (body.ref !== C?.request.ref) body.leave_out = leaveOut = null;      // "A 는 이 안무의 커버" 라는 답은 A 가 바뀌면 버린다
+  setComparing(true);
+  setStatus("c-status", model === "__dtw" ? "Comparing… the DTW baseline can take a minute for long videos" : "Comparing in your browser, and running the same test on unrelated dances… about 5 to 20 seconds", "busy");
+  try {
+    const result = await api("/api/compare", body);
+    if (my !== compareSeq) return;          // 그사이 새 비교가 시작됐다
+    if (!result.segments.length) throw new Error("a video is shorter than 4 seconds, so there is nothing to compare.");
+    C = result;
+    C.request = body;
+    C.fromSearch = searchPick && searchPick.ref === body.ref && searchPick.cand === body.cand ? searchPick : null;      // 찾기에서 골라 온 쌍인가
+    EDGES = C.poses.edges;
+    setStatus("c-status", `Done in ${C.elapsed_sec} s${isDemo() ? " · demo transform applied to B" : ""}`);
+    $("c-empty").hidden = true; $("c-results").hidden = false;
+    $("c-link-note").hidden = ![body.ref, body.cand].some((id) => id.startsWith("yt_"));
+    SEL = null; RUN = -1;
+    renderResult(); renderStretches(); renderUnusual(); renderDetails(); renderTable();
+    if (RUNS().length) selectRun(0, false); else selectClosest(false);
+    if (scroll) $("v-card").scrollIntoView({ block: "start", behavior: "smooth" });
+  } catch (e) {
+    if (my === compareSeq) { C = null; $("c-results").hidden = true; $("c-empty").hidden = false; setStatus("c-status", "Comparison failed: " + e.message, "error"); }
+  } finally { if (my === compareSeq) setComparing(false); }
+}
+
+// ───── 결과를 읽는 데 쓰는 작은 함수들 ─────
+const RUNS = () => C?.summary.runs || [];
+const longLine = () => C.control?.long_line ?? C.run_reference?.neg_p95;      // 이 길이(초)를 넘어야 "긴 구간". 영상이 길면 서버가 기준을 올린다 (lineup.long_line)
+const isLong = (run) => C.run_reference && run.seconds > longLine();
+const uploadedA = () => !DATA.videos.some((v) => v.id === C.request.ref);
+/** 줄에 세운 춤을 부르는 말. A 가 올린 영상이면 무슨 안무인지 모르므로 "상관없는 춤"이라고 단정하지 않는다 */
+const crowd = () => (uploadedA() && !C.control?.left_out ? "stored dances" : "unrelated dances");
+const isDemo = () => C.request.demo_transform.mirror || C.request.demo_transform.speed !== 1;      // 지금 보이는 결과가 시연용 가짜 커버인가
+const clock = (frame, side) => mmss(frame / C.fps[side]);
+const runSpan = (r, side) => `${clock(r[side + "_start_frame"], side)}–${clock(r[side + "_end_frame"], side)}`;
+const videoName = (id) => { const v = findVideo(id); return v?.title || v?.name || id; };
+/** 비교한 범위: 전체면 "1:42", 일부면 "0:42–1:15 of 3:05" */
+function rangeText(side) {
+  const r = C.ranges[side], total = C[side + "_seconds"];
+  return r[0] > 0 || r[1] < total - 0.1 ? `${mmss(r[0])}–${mmss(r[1])} of ${mmss(total)}` : mmss(total);
+}
+const pct = (x) => `${(100 * x).toFixed(100 * x < 10 && x > 0 ? 1 : 0)}%`;
+
+/** R1 결과 카드: 문장 둘. 어디가 이어지나 / 줄에 세운 춤들은 얼마나 닮았나. 하나의 결론으로 합치지 않는다 */
+function renderResult() {
+  const ref = C.run_reference, runs = RUNS(), first = runs[0], long = runs.filter(isLong).length, k = C.control, line = longLine();
+  $("v-pair").innerHTML = `<b>A</b><span>${esc(videoName(C.request.ref))} · ${rangeText("ref")}</span><b>B</b><span>${esc(videoName(C.request.cand))} · ${rangeText("cand")}${isDemo() ? " · demo transform, not a real comparison" : ""}</span>`;
+  let where, sub;
+  if (!ref) { where = "Compared segment by segment."; sub = "Stretch analysis is not set up for this model. Pick the default model under Advanced options, or run choreotrace.run_calibration with this checkpoint."; }
+  else if (!first) {
+    const none = C.reference?.no_stretch;
+    where = "No stretch of 5 seconds or more follows the same moves in the same order.";
+    sub = (none ? `In our test, ${pct(none.different)} of different-choreography pairs had none either, and so did ${pct(none.same)} of same-choreography pairs. ` : "") + "A short signature move is below what this tool can tell apart from a common step.";
+  } else {
+    const L = first.seconds.toFixed(0), at = `A ${runSpan(first, "ref")} ↔ B ${runSpan(first, "cand")}.`;
+    const why = line > ref.neg_p95 ? `“Long” means over ${line} s here, because 1 in 20 dances in the line-up shares a stretch of about that length with A.`
+                                   : `“Long” means over ${line} s: 95% of different-choreography pairs in our test stayed at or under that.`;
+    if (long >= 2) where = `${long} long stretches follow the same moves in the same order. The longest lasts ${L} seconds.`;
+    else if (long === 1) where = `One long stretch follows the same moves in the same order: ${L} seconds.`;
+    else where = `The longest stretch in the same order lasts ${L} seconds. Unrelated dances reach that too.`;
+    sub = long ? `Longest: ${at} ${why}` : `${at} ${why} A short stretch does not rule a match out: half of the same-choreography pairs had none longer than ${ref.pos_median} s.`;
+  }
+  $("v-where").textContent = where; $("v-where-sub").textContent = sub;
+  $("v-rare").textContent = k ? controlSentence(k) : "No line-up for this model.";
+  $("v-rare-sub").textContent = k ? controlNote(k) : "The line-up needs a trained model and stored videos.";
+  $("v-behind").textContent = behindNote(); $("v-behind").hidden = !behindNote();
+  $("v-play").textContent = first ? "▶ Play the longest stretch" : "▶ Play the closest 4 seconds";
+}
+/** 등을 보이고 춘 영상이 섞였을 때의 주의. 손이 가려져 좌표가 짐작이라, 둘 다 뒤에서 찍은 상관없는 춤이 실제보다 닮아 보인다.
+ *  횟수는 기본 모델로 학습 영상끼리 잰 값이다 (experiments/2026-12-26_hidden_arm.md). 다른 모델이면 횟수를 말하지 않는다 */
+function behindNote() {
+  const { ref, cand } = C.from_behind;
+  if (ref && cand) return "Read this one with care: both dancers have their backs to the camera most of the time, which hides their hands. Unrelated dances filmed this way look more alike than they are." +
+    (C.model === "geometry_v6.pt" ? " In our test they came out ahead of the whole line-up in 11 of 132 tries, against 2 of 200 when both faced the camera." : "");
+  if (ref || cand) return `${ref ? "A" : "B"} is danced with the back to the camera most of the time, which hides the hands. A real match can score lower than it should.`;
+  return "";
+}
+/** 줄 세우기 결과 한 문장 (R1 과 R4 가 같이 쓴다) */
+function controlSentence(k) {
+  const above = k.n_at_or_above, who = crowd();
+  // 찾기에서 온 B 는 점수가 높아서 뽑힌 영상이다. 같은 영상들과 다시 견줘 1등이라고 말하면 당연한 것을 증거처럼 보이게 한다
+  if (C.fromSearch) return `B came from a search (no. ${C.fromSearch.rank} of ${C.fromSearch.total}), so ranking high here proves little.`;
+  if (above === 0) return `None of ${k.n} ${who} matches A as closely as B does.`;
+  if (above === k.n) return `All ${k.n} ${who} match A at least as closely as B does.`;
+  return `${above} of ${k.n} ${who} ${above === 1 ? "matches" : "match"} A at least as closely as B does.`;
+}
+/** 그 문장 아래의 설명: 누구를 어떻게 세웠나 */
+function controlNote(k) {
+  if (C.fromSearch) return "Search already picked the closest of our stored videos. Lining B up against the same videos again comes out in its favor almost by definition. Look at the stretches instead.";
+  const joined = k.videos.filter((v) => v.n_joined > 1).length;
+  return (uploadedA() && !k.left_out ? `We do not know what your video dances, so all ${k.n_dances} stored dances were lined up. ` : `The line-up: ${k.n_dances} stored dances with other choreography. `) +
+    "Each was compared with the same part of A, using a piece as long as B from wherever it fits best." +
+    (joined ? ` Dances shorter than B were joined end to end (${joined} of the ${k.n}).` : "");
+}
+$("v-play").addEventListener("click", () => (RUNS().length ? selectRun(0) : selectClosest()));
+
+/** R3 닮은 구간: 띠와 목록 (A 의 시각 순) */
+function renderStretches() {
+  const runs = RUNS(), ref = C.run_reference;
+  $("band-key").innerHTML = ref ? `<span><i class="swatch" style="background:var(--geo)"></i>long: over ${longLine()} s, rare between different choreographies</span>
+    <span><i class="swatch" style="background:#9DB4DA"></i>a length unrelated dances also reach</span>` : "";
+  const order = runs.map((_, k) => k).sort((x, y) => runs[x].ref_start_frame - runs[y].ref_start_frame);
+  C.numberOf = Object.fromEntries(order.map((k, n) => [k, n + 1]));      // 화면에 붙이는 번호 = A 에서 나오는 순서
+  const shown = C.showAll || order.length <= 15 ? order : [...order].sort((x, y) => x - y).slice(0, 12).sort((x, y) => runs[x].ref_start_frame - runs[y].ref_start_frame);   // runs 는 긴 순서
+  $("r-list").innerHTML = shown.map((k) => {
+    const r = runs[k], shift = r.offset_seconds;
+    const tag = isLong(r) ? "rare between different choreographies" : "also seen between unrelated dances";
+    const where = Math.abs(shift) < 0.5 ? "same time" : `B is ${Math.abs(shift).toFixed(0)} s ${shift > 0 ? "later" : "earlier"}`;
+    return `<button class="run-row${isLong(r) ? " long" : ""}" data-run="${k}"><span class="n">${C.numberOf[k]}</span><span class="mono">A ${runSpan(r, "ref")}</span><span class="mono">B ${runSpan(r, "cand")}</span>
+      <span class="len">${r.seconds.toFixed(0)} s</span><span class="small muted tag">${tag} · ${where}</span><span class="play">▶ Play</span></button>`;
+  }).join("") + (shown.length < order.length ? `<button class="btn small ghost" id="r-more" style="margin-top:10px">Show all ${order.length} stretches (the longest 12 are listed)</button>` : "");
+  if (!runs.length) {
+    const c = C.summary.closest;
+    $("r-list").innerHTML = `<p class="muted" style="padding:14px 0">${ref ? "No stretch of 5 seconds or more." : "Stretch analysis is not set up for this model."} The closest single 4-second segment is A ${clock(C.heatmap.ref_starts[c.i], "ref")} ↔ B ${clock(C.heatmap.cand_starts[c.j], "cand")}.</p>`;
+  }
+  $("r-note").textContent = runs.length ? `Every segment in a stretch has movement-shape similarity of at least ${ref.threshold}, a threshold chosen on training videos only. A stretch can be a little longer in one video than in the other; the longer side is counted.` : "";
+  drawBand();
+}
+$("r-list").addEventListener("click", (ev) => { if (ev.target.id === "r-more") { C.showAll = true; renderStretches(); markRun(); return; } const b = ev.target.closest("[data-run]"); if (b) selectRun(+b.dataset.run); });
+
+const BAND = { l: 26, r: 46, bar: 20, top: 8, h: 104 };
+function drawBand() {
+  const canvas = $("band");
+  if (!C || canvas.offsetParent === null) return;
+  const { ctx, w, h } = fitCanvas(canvas, BAND.h), total = Math.max(C.ref_seconds, C.cand_seconds), px = (w - BAND.l - BAND.r) / total;   // A 와 B 는 같은 초당 픽셀
+  const yA = BAND.top, yB = h - BAND.top - BAND.bar, x = (sec) => BAND.l + sec * px;
+  Object.assign(BAND, { px, yA, yB });
+  ctx.clearRect(0, 0, w, h);
+  ctx.textBaseline = "middle";
+  [["A", yA, "ref"], ["B", yB, "cand"]].forEach(([name, y, side]) => {
+    ctx.fillStyle = "#F1ECE0"; ctx.fillRect(x(0), y, C[side + "_seconds"] * px, BAND.bar);
+    const [from, to] = C.ranges[side];                                            // 비교한 범위만 진한 바탕
+    ctx.fillStyle = "#DDD5C3"; ctx.fillRect(x(from), y, (to - from) * px, BAND.bar);
+    ctx.fillStyle = "#151B2E"; ctx.font = "700 14px 'JetBrains Mono', monospace"; ctx.textAlign = "left"; ctx.fillText(name, 4, y + BAND.bar / 2);
+    ctx.fillStyle = "#4A5166"; ctx.font = "12px Inter, sans-serif"; ctx.fillText(mmss(C[side + "_seconds"]), x(C[side + "_seconds"]) + 6, y + BAND.bar / 2);
+  });
+  const spans = RUNS().map((r) => ["ref", "cand"].map((s) => [x(r[s + "_start_frame"] / C.fps[s]), x(r[s + "_end_frame"] / C.fps[s])]));
+  spans.forEach(([a, b], k) => {                                                  // 잇는 띠를 먼저 (막대 아래에 깔리게)
+    ctx.fillStyle = k === RUN ? "rgba(194,61,20,.22)" : "rgba(47,93,168,.15)";
+    ctx.beginPath(); ctx.moveTo(a[0], yA + BAND.bar); ctx.lineTo(a[1], yA + BAND.bar); ctx.lineTo(b[1], yB); ctx.lineTo(b[0], yB); ctx.closePath(); ctx.fill();
+  });
+  spans.map((_, k) => k).reverse().forEach((k) => {      // 짧은 것부터 그려 긴 구간이 위에 오게
+    const [a, b] = spans[k], long = isLong(RUNS()[k]);
+    [[a, yA], [b, yB]].forEach(([s, y]) => {
+      ctx.fillStyle = long ? "#2F5DA8" : "#9DB4DA"; ctx.fillRect(s[0], y, Math.max(3, s[1] - s[0]), BAND.bar);
+      if (k === RUN) { ctx.strokeStyle = "#C23D14"; ctx.lineWidth = 2.5; ctx.strokeRect(s[0], y, Math.max(3, s[1] - s[0]), BAND.bar); }
+      const hidden = spans.some(([a2, b2], m) => { const o = y === yA ? a2 : b2; return m < k && o[0] < s[1] - 1 && o[1] > s[0] + 1; });     // 더 긴 구간과 겹치면 번호를 뺀다
+      if (s[1] - s[0] >= 14 && !hidden) { ctx.fillStyle = long ? "#fff" : "#151B2E"; ctx.font = "700 11px 'JetBrains Mono', monospace"; ctx.textAlign = "center"; ctx.fillText(C.numberOf[k], (s[0] + s[1]) / 2, y + BAND.bar / 2 + 1); }
+    });
+  });
+}
+$("band").addEventListener("click", (ev) => {
+  if (!C) return;
+  const box = $("band").getBoundingClientRect(), sec = (ev.clientX - box.left - BAND.l) / BAND.px, side = ev.clientY - box.top < BAND.h / 2 ? "ref" : "cand";
+  const k = RUNS().findIndex((r) => sec >= r[side + "_start_frame"] / C.fps[side] && sec <= r[side + "_end_frame"] / C.fps[side]);
+  if (k >= 0) selectRun(k);
+});
+
+// ───── R4 얼마나 드문가 ─────
+const SETUPS = { whole: "whole videos", part: "a 15 s part against whole videos", clip30: "30 s against 30 s", clip15: "15 s against 15 s", clip10: "10 s against 10 s" };      // lineup.SETTINGS
+function renderUnusual() {
+  const k = C.control, rr = C.run_reference, longest = C.summary.longest_run;
+  $("k-score").textContent = fmt(C.summary.aligned.score, 2);
+  $("k-reading").innerHTML = k ? `<b>${esc(controlSentence(k))}</b>` : "The line-up needs a trained model. The DTW baseline does not have one.";
+  $("k-plot").hidden = !k; $("k-closest").textContent = $("k-tested").textContent = "";
+  if (k) {
+    const name = (v) => `${v.title}${v.n_joined > 1 ? ` + ${v.n_joined - 1} more` : ""} (${fmt(v.score, 2)})`;
+    $("k-closest").textContent = (k.left_out ? `${k.left_out} stored covers of the choreography you named were left out. ` : "") + `Closest of them: ${k.videos.slice(0, 3).map(name).join("; ")}.` +
+      (uploadedA() && !k.left_out ? " If one of these is the same choreography as A, B looks less unusual here than it is." : "");
+    // 얼마나 맞나: 답을 아는 쌍으로 잰 횟수 그대로. 0% 같은 비율은 몇 번 중 0번인지를 숨긴다
+    const t = k.tested, few = k.n < 15 ? ` Only ${k.n} fit in this line-up because B is long; compare a shorter part of B to line up more.` : "";
+    if (!C.fromSearch) $("k-tested").textContent = (t ? `In our test (${SETUPS[t.setting]}), an unrelated dance came out ahead of everyone in ${t.different.first} of ${t.different.trials} tries, a second cover of the same choreography in ${t.same.first} of ${t.same.trials}. So not coming first does not rule a match out. ` : "") +
+      `${t ? "And if" : "If"} you check many videos, expect about 1 in ${k.n + 1} unrelated ones to come first by luck.${few}`;
+  }
+  renderLeaveOut();
+  $("k-trust").textContent = trustText();
+  drawControls();
+
+  $("l-sec").textContent = longest ? `${longest.seconds.toFixed(0)} s` : "-";
+  $("l-plot").hidden = $("l-key").hidden = !(rr && longest);
+  $("l-reading").textContent = $("l-note").textContent = "";
+  if (!rr || !longest) $("l-reading").textContent = "Stretch analysis is not set up for this model.";
+  else {
+    const same = k ? k.videos.filter((v) => v.run_seconds >= longest.seconds).length : 0;
+    $("l-reading").innerHTML = `<b>${!longest.windows ? "No unbroken stretch above the similarity threshold." : !k ? "" :
+      same === 0 ? `None of the ${k.n} in the line-up shares a stretch this long with A.` : `${same} of the ${k.n} in the line-up ${same === 1 ? "shares" : "share"} a stretch this long with A.`}</b>`;
+    $("l-note").textContent = `In our test on videos of about 1 to 3 minutes, 95% of ${rr.n_neg} different-choreography pairs stayed at or under ${rr.neg_p95} s, and half of ${rr.n_pos} same-choreography pairs had ${rr.pos_median} s or less, so a short stretch does not rule a match out. ` +
+      `Ranking pairs by this length alone is weaker (ROC-AUC ${fmt(rr.auc)}) than the alignment score. We use it to show where, not to rank.`;
+  }
+  drawLengths();
+}
+/** 올린 영상의 안무는 사이트가 알 수 없다. 점수를 보고 저절로 빼면 결과를 부풀리게 되므로, 사람이 알려 줄 때만 그 안무의 커버를 뺀다 */
+function renderLeaveOut() {
+  $("k-leave").hidden = !(C.control && uploadedA());
+  if ($("k-leave").hidden) return;
+  const groups = {};         // 안무 묶음 → "아티스트 – 노래 · 안무"
+  DATA.stored.forEach((v) => { if (v.choreo) groups[v.choreo] ||= (v.title || v.choreo).split(" · ").slice(0, 2).join(" · ").replace(" (tutorial)", ""); });
+  $("k-leave-pick").innerHTML = `<option value="">No, or not sure</option>` + Object.entries(groups).sort((x, y) => x[1].localeCompare(y[1]))
+    .map(([g, name]) => `<option value="${esc(g)}"${g === leaveOut ? " selected" : ""}>${esc(name)}</option>`).join("");
+}
+/** "점수가 무엇이고 얼마나 믿을 수 있나". 숫자는 모두 그 모델로 잰 시험 결과에서 읽는다 (없으면 그 문장을 뺀다) */
+function trustText() {
+  const ref = C.reference, chance = ref?.chance;
+  const what = C.model ? "agreement in movement shape" : "agreement (shape, timing and floor path mixed, no training)";
+  return `B is slid along A to the one time shift (and speed, 0.85× to 1.15×) where their 4-second segments agree best. The score is the average ${what} there, from 0 to 1. ` +
+    (C.control && chance ? `On its own the number means little: unrelated dances average about ${fmt(chance.whole, 2)} over whole videos and about ${fmt(chance["8"], 2)} over 8 seconds, which is why we run other dances through the same test. ` : "") +
+    (ref ? `Over whole videos in our test, it ranks a same-choreography pair above a different one ${pct(ref.auc)} of the time (ROC-AUC ${fmt(ref.auc)}${ref.auc_ci95 ? `, 95% interval ${fmt(ref.auc_ci95[0], 2)}–${fmt(ref.auc_ci95[1], 2)}` : ""})` +
+      (ref.fpr_at_tpr90 != null ? `; set to catch 9 in 10 same-choreography pairs, it would also flag ${pct(ref.fpr_at_tpr90)} of different ones` : "") + `. The test is small${ref.n_queries ? `: ${ref.n_queries} query videos` : ""}, K-pop covers only. This is not the probability that B was copied from A.`
+      : "This model has not been tested yet, so there is nothing to read the score against.");
+}
+$("k-leave-pick").addEventListener("change", () => { leaveOut = $("k-leave-pick").value || null; runCompare(false); });
+
+const KP = {};     // 점 그림의 점 위치 (툴팁용)
+/** 점 하나 = 줄에 세운 춤 하나. 주황 선 = B. 점수가 비슷한 점은 위로 쌓는다 */
+function drawControls() {
+  const canvas = $("k-plot"), k = C?.control;
+  if (!k || canvas.offsetParent === null) return;
+  const { ctx, w, h } = fitCanvas(canvas, 150), base = h - 26, mine = C.summary.aligned.score;
+  ctx.clearRect(0, 0, w, h);
+  const scores = [...k.videos.map((v) => v.score), mine];
+  const lo = Math.floor((Math.min(...scores) - 0.02) * 20) / 20, hi = Math.ceil((Math.max(...scores) + 0.02) * 20) / 20;      // 0.05 단위로 끊은 눈금
+  const x = (v) => 14 + (w - 28) * (v - lo) / (hi - lo);
+  ctx.strokeStyle = "#D9D2C0"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(8, base + .5); ctx.lineTo(w - 8, base + .5); ctx.stroke();
+  // 9픽셀 폭의 칸마다 몇 개가 들어가는지 먼저 센다. 높이 쌓이는 칸이 있으면 간격을 좁혀 위의 글자와 겹치지 않게 한다
+  const columnOf = (v) => Math.round((x(v.score) - 14) / 9), counts = {};
+  k.videos.forEach((v) => (counts[columnOf(v)] = (counts[columnOf(v)] || 0) + 1));
+  const step = Math.min(9, (base - 26) / Math.max(...Object.values(counts))), stacked = {};
+  ctx.fillStyle = "#8F97AD";
+  KP.dots = k.videos.map((v) => {
+    const c = columnOf(v), level = (stacked[c] = (stacked[c] || 0) + 1);
+    const dot = { x: 14 + c * 9, y: base + 2 - level * step + step / 2 - 4, text: `${v.title}${v.n_joined > 1 ? ` + ${v.n_joined - 1} more, joined` : ""} · ${fmt(v.score, 2)}` };
+    ctx.beginPath(); ctx.arc(dot.x, dot.y, 3.9, 0, Math.PI * 2); ctx.fill();
+    return dot;
+  });
+  const mx = x(mine), right = mx > w * 0.6;
+  ctx.strokeStyle = "#C23D14"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(mx, 4); ctx.lineTo(mx, base + 4); ctx.stroke();
+  ctx.fillStyle = "#C23D14"; ctx.font = "700 13px Inter, sans-serif"; ctx.textAlign = right ? "right" : "left"; ctx.fillText(`B ${fmt(mine, 2)}`, mx + (right ? -7 : 7), 15);
+  ctx.fillStyle = "#4A5166"; ctx.font = "12px Inter, sans-serif"; ctx.textAlign = "center";
+  for (let v = lo; v <= hi + 1e-9; v += hi - lo > 0.35 ? 0.1 : 0.05) ctx.fillText(v.toFixed(2), Math.max(18, Math.min(w - 18, x(v))), h - 8);
+}
+$("k-plot").addEventListener("mousemove", (ev) => {
+  const box = $("k-plot").getBoundingClientRect(), mx = ev.clientX - box.left, my = ev.clientY - box.top, tip = $("k-tip");
+  const near = (KP.dots || []).map((p) => [Math.hypot(p.x - mx, p.y - my), p]).sort((a, b) => a[0] - b[0])[0];
+  tip.hidden = !near || near[0] > 10;
+  if (!tip.hidden) { tip.style.left = Math.max(120, Math.min(box.width - 120, near[1].x)) + "px"; tip.style.top = near[1].y + "px"; tip.style.whiteSpace = "normal"; tip.style.width = "230px"; tip.textContent = near[1].text; }
+});
+$("k-plot").addEventListener("mouseleave", () => ($("k-tip").hidden = true));
+
+/** 시험 쌍의 "가장 긴 구간" 분포 두 줄 (가는 선 = 최소~최대, 굵은 토막 = 가운데값~95%) 위에 이 쌍의 길이 */
+function drawLengths() {
+  const canvas = $("l-plot"), rr = C?.run_reference;
+  if (!C || canvas.offsetParent === null) return;
+  const { ctx, w, h } = fitCanvas(canvas, 150);
+  ctx.clearRect(0, 0, w, h);
+  if (!rr?.pos?.max) return;
+  const mine = C.summary.longest_run?.seconds || 0, top = Math.max(26, mine + 3, rr.pos.max + 2, rr.neg.max + 2), x = (v) => 10 + (w - 20) * v / top;
+  const names = [];
+  [[rr.pos, "#2F5DA8", `${rr.n_pos} same-choreography pairs`], [rr.neg, "#8F97AD", `${rr.n_neg} different-choreography pairs`]].forEach(([q, color, name], r) => {
+    const y = 48 + r * 48;
+    names.push([name, y - 13]);
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x(q.min), y); ctx.lineTo(x(q.max), y); ctx.stroke();
+    ctx.fillStyle = color; ctx.fillRect(x(q.median), y - 6, x(q.p95) - x(q.median), 12);
+    ctx.fillStyle = "#151B2E"; ctx.fillRect(x(q.median) - 1, y - 9, 3, 18);
+  });
+  ctx.strokeStyle = "#C23D14"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x(mine), 4); ctx.lineTo(x(mine), h - 24); ctx.stroke();
+  ctx.font = "12px Inter, sans-serif"; ctx.textAlign = mine > top * 0.5 ? "left" : "right"; ctx.lineWidth = 5; ctx.strokeStyle = "#FBF9F4"; ctx.fillStyle = "#4A5166";
+  names.forEach(([name, y]) => { const at = mine > top * 0.5 ? 10 : w - 10; ctx.strokeText(name, at, y); ctx.fillText(name, at, y); });      // 바탕색 테두리를 둘러 주황 선이 지나가도 읽히게
+  const right = x(mine) > w * 0.6;
+  ctx.fillStyle = "#C23D14"; ctx.font = "700 13px Inter, sans-serif"; ctx.textAlign = right ? "right" : "left"; ctx.fillText(`this pair, ${mine.toFixed(0)} s`, x(mine) + (right ? -7 : 7), 15);
+  ctx.fillStyle = "#4A5166"; ctx.font = "12px Inter, sans-serif"; ctx.textAlign = "center";
+  for (let v = 0; v <= top; v += 5) ctx.fillText(`${v} s`, Math.max(14, x(v)), h - 6);
+}
+
+/** 접어 둔 자세한 숫자들 */
+function renderDetails() {
+  const s = C.summary, al = s.aligned, fm = s.feature_means || {};
+  const last = EXPS && [...EXPS].reverse().find((e) => e.report.timing?.auc != null);
+  $("v-features").innerHTML = featureBars({ geometry: fm.geometry, timing: fm.timing, spatial: fm.spatial });
+  $("v-features-note").textContent = "Means over each A segment’s closest B segment. They describe the match. They are not evidence by themselves: unrelated dances score high here too (try the “Different songs” example)." +
+    (last ? ` In our held-out test, timing alone (ROC-AUC ${fmt(last.report.timing.auc, 2)}) and floor path alone (${fmt(last.report.spatial.auc, 2)}) barely separate same from different choreography; 0.50 is a coin flip.` : "");
+  const side = al.direction === "cand_to_ref" ? "B" : "A";
+  const shifts = C.heatmap.aligned_pairs.map(([a, b]) => b / C.fps.cand - a / C.fps.ref).sort((x, y) => x - y), shift = Math.round(shifts[Math.floor(shifts.length / 2)] || 0);      // 정렬선 위 짝들의 시간 차이의 가운데 값
+  const kv = (k, v) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`;
+  $("v-kv").innerHTML =
+    kv("Alignment score", fmt(al.score)) +
+    kv("Measured from A’s side / from B’s side (the higher counts)", `${fmt(al.score_ref_side)} / ${fmt(al.score_cand_side)}`) +
+    kv("Best-fitting line (a fitting aid, not the real tempo)", `${shift === 0 ? "same time" : `B ${Math.abs(shift).toFixed(0)} s ${shift > 0 ? "later" : "earlier"}`} at its middle, speed ×${fmt(al.speed, 2)}`) +
+    kv(`${side}’s segments that have a partner on that line`, pct(al.paired_fraction)) +
+    kv("Segments continuing in order ◆ (combined score)", s.diagonal ? `${s.diagonal.n_on_line} / ${s.n_segments}` : "-") +
+    kv("Mean of best match per segment, any order", fmt(s.score)) +
+    (s.weighted_score !== undefined ? kv("Same, weighted by rarity (did not improve accuracy in our tests)", fmt(s.weighted_score)) : "") +
+    kv("Model", esc(C.model || "DTW baseline, no training")) +
+    (C.reference ? kv("Test the score is read against", esc(C.reference.source)) : "");
+}
+function featureBars(values) {
+  const names = { geometry: ["Shape", "var(--geo)"], timing: ["Timing", "var(--tim)"], spatial: ["Floor path", "var(--spa)"], overall: ["Combined", "var(--ink)"] };
+  return Object.entries(values).map(([key, v]) => `<div class="fbar"><span>${names[key][0]}</span><div class="fbar-track"><div class="fbar-fill" style="width:${100 * (v || 0)}%;background:${names[key][1]}"></div></div><b>${fmt(v, 2)}</b></div>`).join("");
+}
+// 접힌 칸을 열 때 그 안의 캔버스를 그린다 (접혀 있는 동안은 크기가 0 이라 그리지 않는다)
+["f-map", "f-table"].forEach((id) => $(id).addEventListener("toggle", () => { if (C) { drawHeatmap(); drawTimeline(); } }));
+if (matchMedia("(max-width: 620px)").matches) $("f-map").open = false;      // 휴대폰에서는 지도도 접어 둔다
+
+// ───── R2 나란히 보기: 정지 자세 띠 + 재생기 ─────
+let SHOW = null;   // 지금 보여 주는 구간 {a0, lenA, b0, lenB, turnA, turnB, flip}
+/** A 의 a0 부터 lenA 프레임, B 의 b0 부터 lenB 프레임을 같은 시계로 보여 준다 */
+function showStretch(a0, lenA, b0, lenB, title, sub, scroll) {
+  const how = howToShow(C.poses.ref, a0, lenA, C.poses.cand, b0, lenB), flip = how.flip;
+  SHOW = { a0, lenA, b0, lenB, ...how };
+  $("p-title").textContent = title; $("p-sub").textContent = sub;
+  $("p-ref-time").textContent = `${clock(a0, "ref")}–${clock(a0 + lenA, "ref")}`;
+  $("p-cand-time").textContent = `${clock(b0, "cand")}–${clock(b0 + lenB, "cand")}`;
+  $("p-flip").checked = flip; $("p-flip-note").textContent = flip ? "(on: B matches better this way)" : "";
+  $("p-turn-note").textContent = how.turnA || how.turnB ? `${how.turnA ? "A" : "B"} was filmed from behind here and is drawn as if seen from the front. ` : "";
+  if (player) stages.delete(player);
+  $("p-scrub").max = lenA - 1;
+  player = makeStage([{ canvas: $("p-ref"), frames: C.poses.ref, start: a0, turn: how.turnA },
+                      { canvas: $("p-cand"), frames: C.poses.cand, start: b0, rate: lenB / lenA, turn: how.turnB, mirror: flip }], lenA, { onFrame: (k) => { $("p-scrub").value = k; } });
+  player.speed = +$("p-speed").value;
+  setPlaying(!matchMedia("(prefers-reduced-motion: reduce)").matches);
+  drawStrip($("strip"), SHOW); drawBand(); drawHeatmap(); drawTimeline();
+  markRun();
+  document.querySelectorAll("#c-table tbody tr").forEach((tr) => tr.classList.toggle("selected", !!SEL && +tr.dataset.i === SEL.i));
+  if (scroll) $("c-watch").scrollIntoView({ block: "start", behavior: "smooth" });
+}
+const STRIP_LEFT = 20;
+const markRun = () => document.querySelectorAll("#r-list .run-row").forEach((b) => b.classList.toggle("on", +b.dataset.run === RUN));
+/** 정지 자세 띠: 구간에서 고르게 뽑은 자세를 위(A)·아래(B)로. 인쇄 보고서도 이 그림을 쓴다 */
+function drawStrip(canvas, show, columns) {
+  const width = canvas.clientWidth || canvas.parentElement.clientWidth;
+  if (!width) return;
+  const n = columns || (width > 520 ? 6 : width > 400 ? 5 : 4), cell = Math.round(Math.min(150, Math.max(104, width / n * 1.5)));
+  const { ctx, w, h } = fitCanvas(canvas, 2 * (cell + 18)), left = STRIP_LEFT, cw = (w - left) / n;      // 왼쪽 left 는 A·B 글자 자리
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
+  for (let k = 0; k < n; k++) {
+    if (k % 2) { ctx.fillStyle = "#F6F3EC"; ctx.fillRect(left + k * cw, 0, cw, h); }
+    [["ref", show.a0, show.lenA, 0, show.turnA, false], ["cand", show.b0, show.lenB, 1, show.turnB, show.flip]].forEach(([side, start, len, row, turn, flip]) => {
+      const frames = C.poses[side], f = Math.min(frames.length - 1, start + Math.round(k * (len - 1) / (n - 1))), y = row * (cell + 18);
+      drawSkeleton(ctx, posed(frames[f], turn, flip), { x: left + k * cw, y: y + 6, w: cw, h: cell - 8 }, ON_PAPER, 2.4);
+      ctx.fillStyle = "#4A5166"; ctx.font = "12px 'JetBrains Mono', monospace"; ctx.textAlign = "center"; ctx.fillText(clock(f, side), left + (k + 0.5) * cw, y + cell + 11);
+    });
+  }
+  ctx.fillStyle = "#151B2E"; ctx.font = "700 14px 'JetBrains Mono', monospace"; ctx.textAlign = "left"; ctx.fillText("A", 5, cell / 2); ctx.fillText("B", 5, cell * 1.5 + 18);
+  canvas.dataset.n = n;
+}
+$("strip").addEventListener("click", (ev) => {
+  if (!player) return;
+  const n = +$("strip").dataset.n, k = Math.max(0, Math.min(n - 1, Math.floor((ev.offsetX - STRIP_LEFT) / (($("strip").clientWidth - STRIP_LEFT) / n))));
+  setPlaying(false); player.f = Math.round(k * (player.length - 1) / (n - 1)); drawStage(player);
+});
+/** 닮은 구간 k 번을 고른다 */
+function selectRun(k, scroll = true) {
+  const r = RUNS()[k];
+  RUN = k; SEL = null;
+  $("p-scores").innerHTML = "";
+  showStretch(r.ref_start_frame, r.ref_end_frame - r.ref_start_frame, r.cand_start_frame, r.cand_end_frame - r.cand_start_frame,
+    `Stretch ${C.numberOf[k]} of ${RUNS().length} · ${r.seconds.toFixed(0)} s`, k === 0 ? "The longest unbroken stretch." : "An unbroken stretch in the same order.", scroll);
+}
+/** 닮은 구간이 없을 때: 동작 형태가 가장 닮은 4초 한 쌍 (서버가 골라 준다) */
+function selectClosest(scroll = true) { selectPair(C.summary.closest.i, C.summary.closest.j, scroll); }
+
+// ───── 인쇄용 근거 보고서 ─────
+/** 인쇄 직전에 머리표와 가장 긴 구간 셋의 정지 자세를 채운다. Ctrl+P 로 인쇄해도 불린다 */
+function fillReport() {
+  if (!C) return;
+  const now = new Date(), row = (k, v) => `<tr><td style="width:140px;white-space:nowrap"><b>${k}</b></td><td>${v}</td></tr>`;
+  $("pr-when").textContent = `Generated ${now.toLocaleDateString("en-CA")} ${now.toTimeString().slice(0, 5)} in this browser · student research prototype · skeletons are drawn from joint positions, no video is stored or shown`;
+  $("pr-table").innerHTML = row("Video A", `${esc(videoName(C.request.ref))} · ${rangeText("ref")}`) + row("Video B", `${esc(videoName(C.request.cand))} · ${rangeText("cand")}`) +
+    row("Model", esc(C.model || "DTW baseline")) + (C.reference ? row("Reference test", `${esc(C.reference.source)} · ${C.reference.n_pos} same-choreography and ${C.reference.n_neg} different pairs`) : "") + (isDemo() ? row("Note", "Demo transform applied to B. This is not a real comparison.") : "");
+  const box = $("pr-poses");
+  box.innerHTML = RUNS().slice(0, 3).map((r, k) => `<div class="card pose-print" style="margin-top:12px"><p class="small"><b>Stretch ${C.numberOf[k]}</b> · A ${runSpan(r, "ref")} ↔ B ${runSpan(r, "cand")} · ${r.seconds.toFixed(0)} s</p><canvas data-k="${k}" style="width:640px"></canvas></div>`).join("");
+  box.style.display = "block";                 // 크기를 재려면 잠깐 보여야 한다
+  box.querySelectorAll("canvas").forEach((canvas) => {
+    const r = RUNS()[+canvas.dataset.k], a0 = r.ref_start_frame, lenA = r.ref_end_frame - a0, b0 = r.cand_start_frame, lenB = r.cand_end_frame - b0;
+    drawStrip(canvas, { a0, lenA, b0, lenB, ...howToShow(C.poses.ref, a0, lenA, C.poses.cand, b0, lenB) }, 6);
+    canvas.style.width = "100%"; canvas.style.height = "auto";
+  });
+  box.style.display = "";
+}
+window.addEventListener("beforeprint", () => { fillReport(); $("k-more").open = true; });      // 점수 설명은 접혀 있어도 인쇄에는 넣는다
+window.addEventListener("afterprint", () => ($("k-more").open = false));
+$("v-print").addEventListener("click", () => window.print());
+
+// ───── 유사도 지도 (히트맵) ─────
+const HM = { pad: { l: 52, t: 10, r: 10, b: 34 } };
+function drawHeatmap() {
+  if (!C || !C.heatmap || $("hm-canvas").offsetParent === null) return;
+  const M = C.heatmap.overall, nr = M.length, nc = M[0].length;
+  const canvas = $("hm-canvas");
+  const box = canvas.parentElement.clientWidth;
+  const { ctx, w, h } = fitCanvas(canvas, Math.min(520, Math.max(300, box * 0.85)));
+  const { l, t, r, b } = HM.pad, pw = w - l - r, ph = h - t - b;
+  Object.assign(HM, { nr, nc, pw, ph, w, h });
+  // 색 눈금: 모든 비교에 같은 0.5~0.9. 쌍마다 늘리면 상관없는 두 춤의 지도도 같은 안무만큼 진해 보인다 (2026-12-25)
+  // DTW 기준선은 점수 눈금이 달라서 그때만 이 쌍의 5%~99% 로 늘리고, 그렇다고 적는다
+  let vmin = 0.5, vmax = 0.9;
+  if (!C.model) { const flat = M.flat().sort((x, y) => x - y); vmin = flat[Math.floor(flat.length * 0.05)]; vmax = flat[Math.floor(flat.length * 0.99)] || 1; }
+  $("hm-scale-note").textContent = C.model ? "The color scale is the same for every comparison, so a pale map means a weak match." : "Colors are scaled to this pair.";
+  const img = new ImageData(nc, nr);
+  for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) {
+    const [R, G, B] = heatRGB((M[i][j] - vmin) / Math.max(1e-6, vmax - vmin)), k = 4 * (i * nc + j);
+    img.data[k] = R; img.data[k + 1] = G; img.data[k + 2] = B; img.data[k + 3] = 255;
+  }
+  const off = document.createElement("canvas"); off.width = nc; off.height = nr;
+  off.getContext("2d").putImageData(img, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(off, l, t, pw, ph);
+  // 정렬선: 정렬 점수가 고른 "한 가지 시간 이동" cand ≈ ref / speed + offset 을 곧은 점선으로, 짝이 있는 ref 구간에만 그린다.
+  // (창마다 고른 짝을 그대로 이으면 ±1창 허용 때문에 지그재그가 되어 읽기 어렵다 — 짝 자체는 표와 타임라인에 있다)
+  const cs = C.heatmap.cand_starts, rs = C.heatmap.ref_starts;
+  const pairs = C.heatmap.aligned_pairs, A = C.summary.aligned;
+  if (pairs.length && A) {
+    const stepR = rs.length > 1 ? rs[1] - rs[0] : 10, stepC = cs.length > 1 ? cs[1] - cs[0] : 10;
+    // 칸 번호 = (프레임 − 첫 창의 프레임) / 창 간격. 시간 범위를 고르면 첫 창이 0 이 아니다
+    const xOf = (candFrame) => l + ((candFrame - cs[0]) / stepC + 0.5) * pw / nc, yOf = (refFrame) => t + ((refFrame - rs[0]) / stepR + 0.5) * ph / nr;
+    const candOf = (refFrame) => (refFrame / C.fps.ref / A.speed + A.offset_seconds) * C.fps.cand;
+    const r0 = pairs[0][0], r1 = pairs[pairs.length - 1][0];
+    ctx.save();
+    ctx.beginPath(); ctx.rect(l, t, pw, ph); ctx.clip();
+    ctx.strokeStyle = "#151B2E"; ctx.lineWidth = 2.5; ctx.setLineDash([7, 5]);
+    ctx.beginPath(); ctx.moveTo(xOf(candOf(r0)), yOf(r0)); ctx.lineTo(xOf(candOf(r1)), yOf(r1)); ctx.stroke();
+    ctx.restore();
+  }
+  // 닮은 구간: 굵은 파란 선 (고른 구간은 주황)
+  RUNS().forEach((run, k) => {
+    const at = (list, frame) => list.reduce((best, f, n) => (Math.abs(f - frame) < Math.abs(list[best] - frame) ? n : best), 0);     // 가장 가까운 창
+    const i0 = at(rs, run.ref_start_frame), i1 = at(rs, run.ref_end_frame - WINDOW), j0 = at(cs, run.cand_start_frame), j1 = at(cs, run.cand_end_frame - WINDOW);
+    ctx.strokeStyle = k === RUN ? "#FF8A5C" : isLong(run) ? "rgba(47,93,168,.95)" : "rgba(47,93,168,.55)"; ctx.lineWidth = isLong(run) || k === RUN ? 6 : 4; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(l + (j0 + 0.5) * pw / nc, t + (i0 + 0.5) * ph / nr); ctx.lineTo(l + (j1 + 0.5) * pw / nc, t + (i1 + 0.5) * ph / nr); ctx.stroke();
+  });
+  // 고른 칸
+  if (SEL) {
+    ctx.strokeStyle = "#2F5DA8"; ctx.lineWidth = 2;
+    const cw = Math.max(6, pw / nc), ch = Math.max(6, ph / nr);
+    ctx.strokeRect(l + (SEL.j + 0.5) * pw / nc - cw / 2 - 2, t + (SEL.i + 0.5) * ph / nr - ch / 2 - 2, cw + 4, ch + 4);
+  }
+  // 눈금 (분:초)
+  ctx.fillStyle = "#4A5166"; ctx.font = "12px Inter, sans-serif";
+  const fr = C.fps.ref, fc = C.fps.cand;
+  const stepOf = (total) => (total > 240 ? 60 : total > 90 ? 30 : 10);
+  // 눈금은 보이는 범위(첫 창 ~ 마지막 창)에서만. 시간 범위를 고르면 0:00 부터가 아니다
+  const r0s = rs[0] / fr, totR = (rs[nr - 1] + WINDOW) / fr, c0s = cs[0] / fc, totC = (cs[nc - 1] + WINDOW) / fc;
+  ctx.textAlign = "right";
+  for (let sec = Math.ceil(r0s / stepOf(totR - r0s)) * stepOf(totR - r0s); sec <= totR; sec += stepOf(totR - r0s)) {
+    const i = rs.findIndex((s) => s / fr >= sec); if (i < 0) break;
+    ctx.fillText(mmss(sec), l - 6, t + (i + 0.5) * ph / nr + 4);
+  }
+  ctx.textAlign = "center";
+  for (let sec = Math.ceil(c0s / stepOf(totC - c0s)) * stepOf(totC - c0s); sec <= totC; sec += stepOf(totC - c0s)) {
+    const j = cs.findIndex((s) => s / fc >= sec); if (j < 0) break;
+    ctx.fillText(mmss(sec), l + (j + 0.5) * pw / nc, h - b + 16);
+  }
+  ctx.fillText("B time →", l + pw / 2, h - 4);
+  ctx.save(); ctx.translate(12, t + ph / 2); ctx.rotate(-Math.PI / 2); ctx.fillText("A time →", 0, 0); ctx.restore();
+  $("hm-legend").style.background = `linear-gradient(90deg, ${HEAT_STOPS.map((c) => `rgb(${c.join(",")})`).join(",")})`;
+  $("hm-range").textContent = `${fmt(vmin, 2)} – ${fmt(vmax, 2)}`;
+}
+function hmCell(ev) {
+  const rect = $("hm-canvas").getBoundingClientRect();
+  const x = ev.clientX - rect.left - HM.pad.l, y = ev.clientY - rect.top - HM.pad.t;
+  if (x < 0 || y < 0 || x >= HM.pw || y >= HM.ph) return null;
+  return { i: Math.floor((y / HM.ph) * HM.nr), j: Math.floor((x / HM.pw) * HM.nc), x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+}
+$("hm-canvas").addEventListener("mousemove", (ev) => {
+  const c = C && hmCell(ev), tip = $("hm-tip");
+  if (!c) { tip.hidden = true; return; }
+  tip.hidden = false; tip.style.left = c.x + "px"; tip.style.top = c.y + "px";
+  tip.textContent = `A ${span(C.heatmap.ref_starts[c.i], C.fps.ref)} · B ${span(C.heatmap.cand_starts[c.j], C.fps.cand)} · similarity ${fmt(C.heatmap.overall[c.i][c.j], 2)}`;
+});
+$("hm-canvas").addEventListener("mouseleave", () => ($("hm-tip").hidden = true));
+$("hm-canvas").addEventListener("click", (ev) => { const c = C && hmCell(ev); if (c) selectPair(c.i, c.j); });
+
+// ───── 구간 타임라인 ─────
+const TL_ROWS = [["Shape", "geometry"], ["Timing", "timing"], ["Floor path", "spatial"], ["Combined", "overall"]];
+const TL = { l: 84, t: 16, rowH: 24, gap: 3 };   // t: 맨 위 10px 은 가장 긴 연속 일치 구간을 표시하는 띠
+function drawTimeline() {
+  if (!C || $("tl-canvas").offsetParent === null) return;
+  const rows = C.segments, n = rows.length;
+  const h = TL.t + (TL_ROWS.length + 1) * (TL.rowH + TL.gap) + 22;
+  const { ctx, w } = fitCanvas($("tl-canvas"), h);
+  const pw = w - TL.l - 8, cw = pw / n;
+  Object.assign(TL, { pw, cw, n });
+  ctx.clearRect(0, 0, w, h);
+  ctx.font = "12px Inter, sans-serif"; ctx.textBaseline = "middle";
+  TL_ROWS.forEach(([name, key], r) => {
+    const y = TL.t + r * (TL.rowH + TL.gap);
+    ctx.fillStyle = "#4A5166"; ctx.textAlign = "right"; ctx.fillText(name, TL.l - 8, y + TL.rowH / 2);
+    rows.forEach((row, i) => { ctx.fillStyle = heatCSS(scoreT(row[key])); ctx.fillRect(TL.l + i * cw, y, Math.max(1, cw - (cw > 4 ? 1 : 0)), TL.rowH); });
+  });
+  const yd = TL.t + TL_ROWS.length * (TL.rowH + TL.gap);
+  ctx.fillStyle = "#4A5166"; ctx.textAlign = "right"; ctx.fillText("◆ in order", TL.l - 8, yd + TL.rowH / 2);
+  ctx.fillStyle = "#151B2E";
+  rows.forEach((row, i) => { if (row.on_diagonal) ctx.fillRect(TL.l + i * cw, yd + 6, Math.max(1, cw - 1), TL.rowH - 12); });
+  RUNS().forEach((run) => {      // 맨 위 띠: A 에서 닮은 구간이 덮는 창들
+    const inside = rows.map((r, i) => [r.ref_start_frame, i]).filter(([f]) => f >= run.ref_start_frame && f + WINDOW <= run.ref_end_frame).map(([, i]) => i);
+    if (inside.length) { ctx.fillStyle = isLong(run) ? "#2F5DA8" : "#9DB4DA"; ctx.fillRect(TL.l + inside[0] * cw, 3, inside.length * cw, 7); }
+  });
+  if (RUNS().length) { ctx.fillStyle = "#4A5166"; ctx.textAlign = "right"; ctx.fillText("Stretches", TL.l - 8, 7); }
+  if (SEL) {
+    ctx.strokeStyle = "#2F5DA8"; ctx.lineWidth = 2;
+    ctx.strokeRect(TL.l + SEL.i * cw - 1, TL.t - 2, cw + 2, (TL_ROWS.length + 1) * (TL.rowH + TL.gap) + 1);
+  }
+  ctx.fillStyle = "#4A5166"; ctx.textAlign = "center";
+  const [t0, t1] = C.ranges?.ref || [0, C.ref_seconds];     // 비교한 범위 (원래 영상 시각)
+  const step = t1 - t0 > 240 ? 60 : t1 - t0 > 90 ? 30 : 10;
+  for (let sec = Math.ceil(t0 / step) * step; sec <= t1; sec += step) {
+    const i = rows.findIndex((r) => r.ref_start_frame / C.fps.ref >= sec); if (i < 0) break;
+    ctx.fillText(mmss(sec), TL.l + (i + 0.5) * cw, h - 9);
+  }
+}
+function tlIndex(ev) {
+  const rect = $("tl-canvas").getBoundingClientRect(), x = ev.clientX - rect.left - TL.l;
+  if (x < 0 || x >= TL.pw) return null;
+  return { i: Math.floor(x / TL.cw), x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+}
+$("tl-canvas").addEventListener("mousemove", (ev) => {
+  const c = C && tlIndex(ev), tip = $("tl-tip");
+  if (!c) { tip.hidden = true; return; }
+  const r = C.segments[c.i];
+  tip.hidden = false; tip.style.left = c.x + "px"; tip.style.top = c.y + "px";
+  tip.textContent = `A ${r.ref_segment} → B ${r.cand_segment} · shape ${fmt(r.geometry, 2)} · timing ${fmt(r.timing, 2)} · path ${fmt(r.spatial, 2)} · combined ${fmt(r.overall, 2)}`;
+});
+$("tl-canvas").addEventListener("mouseleave", () => ($("tl-tip").hidden = true));
+$("tl-canvas").addEventListener("click", (ev) => { const c = C && tlIndex(ev); if (c) selectPair(c.i, null); });
+
+// ───── 4초 구간 쌍 하나 고르기 (지도·타임라인·표에서) ─────
+/** i = A 창 번호, j = B 창 번호 (null 이면 그 A 창에서 종합 점수가 가장 높은 B 창 = 표의 그 줄) */
+function selectPair(i, j, scroll = true) {
+  const row = C.segments[i];
+  if (j === null) j = C.heatmap.cand_starts.indexOf(row.cand_start_frame);
+  SEL = { i, j }; RUN = -1;
+  const a0 = C.heatmap.ref_starts[i], b0 = C.heatmap.cand_starts[j], isBest = b0 === row.cand_start_frame;
+  $("p-scores").innerHTML = isBest ? featureBars({ geometry: row.geometry, timing: row.timing, spatial: row.spatial, overall: row.overall })
+    : `<p class="small muted">Similarity of this cell: <b class="mono">${fmt(C.heatmap.overall[i][j], 2)}</b>. Timing and floor path are kept only for each A segment’s closest match.</p>`;
+  showStretch(a0, WINDOW, b0, WINDOW, "One 4-second segment", isBest ? "This A segment and its closest segment in B." : i === C.summary.closest.i && j === C.summary.closest.j ? "The closest 4 seconds in movement shape." : "A cell you picked on the similarity map.", scroll);
+}
+function setPlaying(on) { if (!player) return; player.playing = on; $("p-play").textContent = on ? "❚❚ Pause" : "▶ Play"; }
+$("p-play").addEventListener("click", () => setPlaying(!player?.playing));
+$("p-scrub").addEventListener("input", () => { if (!player) return; setPlaying(false); player.f = +$("p-scrub").value; drawStage(player); });
+$("p-speed").addEventListener("change", () => { if (player) player.speed = +$("p-speed").value; });
+$("p-flip").addEventListener("change", () => { if (!player) return; SHOW.flip = player.views[1].mirror = $("p-flip").checked; $("p-flip-note").textContent = ""; drawStrip($("strip"), SHOW); drawStage(player); });
+
+// ───── 근거 표 ─────
+function renderTable() {
+  const hasRarity = C.segments.length && C.segments[0].rarity !== undefined;
+  $("c-table").querySelector("thead").innerHTML = `<tr><th>A segment</th><th>B segment</th><th class="num">Shape</th><th class="num">Timing</th><th class="num">Floor path</th><th class="num">Combined</th>${hasRarity ? `<th class="num">Rarity</th>` : ""}<th>◆</th></tr>`;
+  let idx = C.segments.map((_, i) => i);
+  if ($("t-diag").checked) idx = idx.filter((i) => C.segments[i].on_diagonal);
+  if ($("t-sort").value === "overall") idx.sort((a, b) => C.segments[b].overall - C.segments[a].overall);
+  const td = (v, t = scoreT(v)) => `<td class="score-cell" style="background:${heatCSS(t)};color:${heatText(t)}">${fmt(v)}</td>`;
+  const inRun = (r) => RUNS().some((run) => r.ref_start_frame >= run.ref_start_frame && r.ref_start_frame + WINDOW <= run.ref_end_frame);
+  $("c-table").querySelector("tbody").innerHTML = idx.map((i) => {
+    const r = C.segments[i];
+    return `<tr class="clickable${SEL && SEL.i === i ? " selected" : ""}${inRun(r) ? " inrun" : ""}" data-i="${i}"><td class="mono small">${r.ref_segment}</td><td class="mono small">${r.cand_segment}</td>
+      ${td(r.geometry)}${td(r.timing)}${td(r.spatial)}${td(r.overall)}${hasRarity ? td(r.rarity, r.rarity) : ""}<td>${r.on_diagonal ? "◆" : ""}</td></tr>`;
+  }).join("") || `<tr><td colspan="8" class="muted">No rows match.</td></tr>`;
+}
+$("c-table").addEventListener("click", (ev) => { const tr = ev.target.closest("tr[data-i]"); if (tr) selectPair(+tr.dataset.i, null); });
+$("t-sort").addEventListener("change", () => C && renderTable());
+$("t-diag").addEventListener("change", () => C && renderTable());
+$("t-download").addEventListener("click", () => {
+  if (!C) return;
+  const out = { ref: C.request.ref, cand: C.request.cand, model: C.model, ranges: C.ranges, summary: C.summary, control: C.control, segments: C.segments };
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }));
+  a.download = `evidence_${C.request.ref}_vs_${C.request.cand}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+});
+
+/** 다른 탭에서 "Details" → 비교 탭으로 가서 바로 계산 */
+function openCompare(ref, cand) {
+  $("c-ref").value = ref; $("c-cand").value = cand;
+  $("c-demo-mirror").checked = false; $("c-demo-speed").value = "1.0";
+  clearRanges(); updateDemoBadge(); showFullNames();
+  autoRan = true;                    // 탭이 열리면서 예시가 저절로 돌지 않게
+  location.hash = "#compare";
+  runCompare();
+}
+
+// ═════════════════════════════ 찾기 ═════════════════════════════
+let lastSearch = null;     // 마지막 찾기 결과 (서버 응답 그대로)
+$("s-run").addEventListener("click", runSearch);
+async function runSearch() {
+  const query = $("s-query").value;
+  $("s-run").disabled = true;
+  setStatus("s-status", "Comparing with every stored dance in your browser… about 10 seconds", "busy");
+  try {
+    const top = +$("s-top").value;
+    const d = await api("/api/search", { query, use_mirror: $("s-mirror").checked, top: top || null });
+    lastSearch = d;
+    setStatus("s-status", `${d.results.length} results · ${d.elapsed_sec} s · model ${d.model}`);
+    const ref = d.reference, q = findVideo(query);
+    // 찾은 결과가 질의와 같은 안무(같은 안무 묶음, labels.choreo_group)인지 — 묶음을 아는 영상에서만 뜻이 있다
+    let summary = `Videos most similar to <b>${esc(q?.title || q?.name || query)}</b>.`;
+    if (d.query_choreo) {
+      const total = DATA.stored.filter((v) => v.choreo === d.query_choreo && v.id !== query).length;
+      const k = Math.min(5, d.results.length), hits = d.results.slice(0, k).filter((r) => r.choreo === d.query_choreo).length;
+      if (total) summary += ` <b>${hits} of the top ${k}</b> are the same choreography (${total} other stored videos are).`;
+    }
+    if (ref) summary += ` <span class="muted">In our ${esc(ref.source.slice(0, 10))} test this score reached ROC-AUC ${fmt(ref.auc)}.</span>`;
+    if (d.run_reference) summary += ` <span class="muted">A longest stretch in blue is longer than 95% of different-choreography test pairs (over ${d.run_reference.neg_p95} s).</span>`;
+    if (d.query_from_behind) summary += ` <b>This video is danced with the back to the camera, so other videos filmed from behind rank higher than they should.</b>`;
+    $("s-summary").innerHTML = summary;
+    const lo = 0.4, hi = 1.0, pct = (x) => `${Math.max(0, Math.min(100, (100 * (x - lo)) / (hi - lo)))}%`;
+    $("s-list").innerHTML = d.results.map((r, n) => {
+      const same = d.query_choreo && r.choreo === d.query_choreo;
+      return `<div class="result${n < 3 ? " top" : ""}">
+        <div class="rank">${n + 1}</div>
+        <div class="who"><span><span class="badge ${esc(r.label)}">${esc(labelName(r.label))}</span>${same ? ` <span class="badge same">same choreography</span>` : ""}${r.from_behind ? ` <span class="badge">filmed from behind</span>` : ""}</span>
+          <span class="id" title="${esc(r.id)}">${esc(r.title || r.name || r.id)}${r.seconds ? ` · ${Math.round(r.seconds)} s` : ""}</span></div>
+        <div class="sbar-wrap"><div class="sbar"><div class="sbar-fill" style="width:${pct(r.score)}"></div>
+          ${ref ? `<div class="sbar-mark" style="left:${pct(ref.median_neg)}"></div><div class="sbar-mark" style="left:${pct(ref.median_pos)}"></div>` : ""}</div>
+          <div class="sbar-meta"><span>Alignment score <b class="mono">${fmt(r.score)}</b></span>${r.run_seconds != null ? `<span>Longest stretch <b class="mono"${d.run_reference && r.run_seconds > d.run_reference.neg_p95 ? ' style="color:var(--geo)"' : ""}>${r.run_seconds.toFixed(0)} s</b></span>` : ""}</div></div>
+        <div class="act">${findVideo(r.id) ? `<button class="btn small ghost" data-cmp="${esc(r.id)}">Compare</button>` : ""}</div>
+      </div>`;
+    }).join("") || `<p class="muted" style="padding:16px">There are no other videos to compare.</p>`;
+    $("s-results").hidden = false;
+  } catch (e) {
+    setStatus("s-status", "Search failed: " + e.message, "error");
+  } finally { $("s-run").disabled = false; }
+}
+$("s-list").addEventListener("click", (ev) => { const b = ev.target.closest("[data-cmp]"); if (!b) return;
+  const rank = lastSearch.results.findIndex((r) => r.id === b.dataset.cmp) + 1;
+  searchPick = { ref: lastSearch.query, cand: b.dataset.cmp, rank, total: lastSearch.n_compared };      // 드롭다운이 아니라 실제로 찾은 영상을 A 로
+  openCompare(lastSearch.query, b.dataset.cmp);
+});
+
+// ═════════════════════════════ 내 안무 확인 ═════════════════════════════
+//  칸 두 개(내 춤 / 확인할 영상)가 같은 코드를 쓴다. 칸마다 상태가 하나씩 있다:
+//    pick(고르기) → form(파일을 골랐다: 이름·동의) → busy(올리고 자세를 뽑는 중) → ready(준비됨: 뼈대 미리보기)
+const SLOTS = {
+  mine: { n: 1, title: "Your dance", drop: "Drop your video here", state: "pick", file: null, video: null, stage: null },
+  other: { n: 2, title: "The video to check", drop: "Drop the other video here", state: "pick", file: null, video: null, stage: null, link: false },
+};
+const inSlot = (which, sel) => $("slot-" + which).querySelector(sel);
+
+function buildSlot(which) {
+  const s = SLOTS[which];
+  $("slot-" + which).innerHTML = `
+    <h3><span class="step-n">${s.n}</span>${s.title}</h3>
+    <div data-state="pick">
+      <div class="by-file">
+        <div class="drop" tabindex="0" role="button" aria-label="${s.drop}, or choose a file"><b>${s.drop}</b>
+          <p class="muted small" style="margin-top:6px">or click to choose · mp4, mov, webm · up to 10 minutes<br>a .npz coordinate file also works</p></div>
+        <input type="file" accept=".mp4,.mov,.webm,.m4v,.npz" hidden>
+        <p class="fine">One dancer · whole body in frame · fixed camera · original tempo</p>
+        <label class="field earlier">or pick one you added before<select></select></label>
+      </div>
+    </div>
+    <div data-state="form" hidden>
+      <p class="mono small file-name"></p>
+      <label class="field">Name (shown on screen only)<input type="text" class="name" placeholder="e.g. Club rehearsal 1"></label>
+      <label class="check" style="margin-top:12px;align-items:flex-start"><input type="checkbox" class="consent" style="margin-top:4px"> I filmed this myself, or everyone in it agreed to its use for research.</label>
+      <div class="row"><button class="btn send" disabled>Read poses</button><button class="btn ghost small back">Choose another file</button></div>
+    </div>
+    <div data-state="busy" hidden><div class="progress"><div></div></div></div>
+    <div data-state="ready" hidden>
+      <div class="stage"><div class="stage-title"><span class="r-name"></span><b class="r-sec"></b></div><canvas aria-label="Skeleton read from this video"></canvas></div>
+      <p class="small r-track" style="margin-top:10px"></p>
+      <div class="row"><button class="btn ghost small back">Use a different video</button>${which === "mine" ? `<button class="btn ghost small find">Find similar stored videos</button>` : ""}</div>
+    </div>
+    <p class="status" role="status"></p>`;
+  const q = (sel) => inSlot(which, sel), drop = q(".drop"), input = q("input[type=file]");
+  drop.addEventListener("click", () => input.click());
+  drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
+  input.addEventListener("change", () => chooseFile(which, input.files[0]));
+  ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", (e) => chooseFile(which, e.dataTransfer.files[0]));
+  q(".earlier select").addEventListener("change", (e) => { const v = DATA.uploads.find((u) => u.id === e.target.value); if (v) slotReady(which, v); });
+  q(".consent").addEventListener("change", () => (q(".send").disabled = !q(".consent").checked));
+  q(".send").addEventListener("click", () => sendSlot(which));
+  $("slot-" + which).querySelectorAll(".back").forEach((b) => b.addEventListener("click", () => resetSlot(which)));
+  q(".find")?.addEventListener("click", () => { $("s-query").value = s.video.id; location.hash = "#search"; runSearch(); });
+}
+function slotState(which, state, text = "", kind = "") {
+  SLOTS[which].state = state;
+  $("slot-" + which).querySelectorAll("[data-state]").forEach((d) => (d.hidden = d.dataset.state !== state));
+  const el = inSlot(which, ".status");
+  el.textContent = text; el.classList.toggle("error", kind === "error"); el.classList.toggle("busy", kind === "busy");
+  updateGo();
+}
+function resetSlot(which, text, kind) {
+  const s = SLOTS[which];
+  if (s.stage) stages.delete(s.stage);
+  Object.assign(s, { file: null, video: null, stage: null });
+  inSlot(which, "input[type=file]").value = ""; inSlot(which, ".name").value = ""; inSlot(which, ".consent").checked = false; inSlot(which, ".send").disabled = true;
+  slotState(which, "pick", text, kind);
+  fillEarlier();
+}
+function chooseFile(which, file) {
+  if (!file) return;
+  SLOTS[which].file = file;
+  inSlot(which, ".file-name").textContent = `${file.name} · ${(file.size / 1024 / 1024).toFixed(1)} MB`;
+  inSlot(which, ".name").value = file.name.replace(/\.[^.]+$/, "");
+  slotState(which, "form");
+}
+const sendFile = ENGINE.addFile;         // engine.js: 이 브라우저 안에서 읽는다
+async function sendSlot(which) {
+  const s = SLOTS[which], bar = inSlot(which, ".progress > div");
+  bar.style.width = "0";
+  slotState(which, "busy", "Preparing…", "busy");
+  try {
+    const d = await sendFile(s.file, inSlot(which, ".name").value.trim(), (p) => (bar.style.width = `${100 * p}%`),
+      () => slotState(which, "busy", "Reading poses in your browser… allow one to two minutes per minute of video, and keep this tab open.", "busy"));
+    await loadData(); loadUploads();
+    await slotReady(which, { ...d, label: "uploads" });
+  } catch (e) { resetSlot(which, "Could not read this file: " + e.message, "error"); }
+}
+/** 준비됨: 뼈대 미리보기와 추적 점검 결과 */
+async function slotReady(which, video) {
+  const s = SLOTS[which];
+  try {
+    const p = await api(`/api/pose/${encodeURIComponent(video.id)}`);
+    s.video = video;
+    slotState(which, "ready");
+    inSlot(which, ".r-name").textContent = video.name; inSlot(which, ".r-sec").textContent = mmss(video.seconds);
+    inSlot(which, ".r-track").innerHTML = video.tracking
+      ? `<span style="color:var(--warn)"><b>Tracking check:</b> ${esc(video.tracking)}</span> The tracker may have picked up someone else, or the dancer left the frame. You can compare only the clean part by setting a time range on the Compare tab.`
+      : `<span style="color:var(--ok)"><b>Tracking check passed.</b></span> One person was tracked consistently from start to finish.`;
+    if (s.stage) stages.delete(s.stage);
+    s.stage = makeStage([{ canvas: inSlot(which, "canvas"), frames: p.frames, start: 0 }], p.frames.length);
+    fillEarlier();
+  } catch (e) { resetSlot(which, "Could not open this video: " + e.message, "error"); }
+}
+/** "전에 올린 것" 목록: 다른 칸이 쓰고 있는 영상은 뺀다 */
+function fillEarlier() {
+  if (!DATA) return;
+  for (const [which, other] of [["mine", "other"], ["other", "mine"]]) {
+    const list = DATA.uploads.filter((u) => u.id !== SLOTS[other].video?.id && (which === "other" || u.label === "uploads"));
+    inSlot(which, ".earlier").hidden = !list.length;
+    inSlot(which, ".earlier select").innerHTML = `<option value="">Choose…</option>` + list.map((u) => `<option value="${esc(u.id)}">${esc(u.name)}${u.seconds ? ` · ${mmss(u.seconds)}` : ""}</option>`).join("");
+  }
+  updateGo();
+}
+function updateGo() {
+  const a = SLOTS.mine.video, b = SLOTS.other.video;
+  $("l-compare").disabled = !(a && b);
+  $("l-compare-note").textContent = a && b ? "Takes a few seconds. You can narrow it to the seconds you care about afterwards." : a ? "Now add the video to check." : b ? "Now add your dance." : "Add both videos first.";
+}
+buildSlot("mine"); buildSlot("other");
+$("l-compare").addEventListener("click", () => openCompare(SLOTS.mine.video.id, SLOTS.other.video.id));
+
+// ───── 저장된 좌표 파일 표 ─────
+function loadUploads() {
+  $("u-count").textContent = DATA.uploads.length;
+  $("u-table").querySelector("tbody").innerHTML = DATA.uploads.map((u) => `<tr>
+      <td>${u.label === "links" ? `<span class="badge links">YouTube</span> ` : `<span class="badge uploads">yours</span> `}${esc(u.name)}${u.url ? `<br><a class="small" href="${esc(u.url)}" target="_blank" rel="noopener noreferrer">open on YouTube ↗</a>` : ""}</td>
+      <td class="num">${u.seconds ? mmss(u.seconds) : "-"}</td>
+      <td class="small">${u.tracking ? `<span style="color:var(--warn)">Suspect segments</span>` : `<span style="color:var(--ok)">Passed</span>`}</td>
+      <td><button class="btn small ghost" data-del="${esc(u.id)}">Delete</button></td></tr>`).join("") || `<tr><td colspan="4" class="muted">Nothing yet.</td></tr>`;
+  fillEarlier();
+}
+$("u-table").addEventListener("click", async (ev) => {
+  const del = ev.target.closest("[data-del]");
+  if (!del || !confirm("Remove this video from the tab?")) return;
+  try {
+    await api(`/api/uploads/${encodeURIComponent(del.dataset.del)}`, undefined, "DELETE");
+    for (const which of ["mine", "other"]) if (SLOTS[which].video?.id === del.dataset.del) resetSlot(which);     // 지운 영상으로 비교하지 않게
+    setStatus("u-status", "Deleted.");
+  } catch (e) { setStatus("u-status", "Could not delete: " + e.message, "error"); }
+  await loadData(); loadUploads();
+});
+
+let EXPS = null;                       // 첫 화면이 쓰는 시험 결과
+function drawExpChart() {}           // 공개판에는 연구 탭이 없다
+
+// ═════════════════════════════ 시작 ═════════════════════════════
+(async function start() {
+  showTab();
+  try {
+    const [d, m] = await Promise.allSettled([loadData(), loadModels()]);
+    if (m.status === "rejected") { MODELS = { models: [], active: null }; console.warn("models:", m.reason); }
+    if (d.status === "rejected") throw d.reason;
+    showTab();          // 데이터가 생긴 뒤 다시 — 첫 주소가 #research 같은 탭이어도 그 탭 내용을 채운다
+    await loadHome();
+  } catch (e) {
+    document.querySelector("main").insertAdjacentHTML("afterbegin", `<div class="callout" style="margin-bottom:16px">Could not start the comparison engine: ${esc(e.message)}</div>`);
+  }
+})();
+</script>
+</body>
+</html>
